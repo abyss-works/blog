@@ -21,7 +21,8 @@ export type CsrfCheckResult =
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const JSON_REQUIRED_METHODS = new Set(["POST", "PUT", "PATCH"]);
 const ALLOWED_FETCH_SITES = new Set(["same-origin", "none"]);
-const INVALID_HOST_CHARS = /[\s/\\@]/;
+const INVALID_HOST_CHARS = /[\s/\\@?#]/;
+const INVALID_ORIGIN_CHARS = /[?#@\\]/;
 
 const FORBIDDEN: CsrfCheckResult = {
   ok: false,
@@ -49,7 +50,7 @@ function parseUrl(value: string): URL | null {
   }
 }
 
-function parseHttpOrigin(value: string | null | undefined): string | null {
+function parseUrlOrigin(value: string | null | undefined): string | null {
   if (!value) return null;
   const trimmed = value.trim();
   if (!trimmed) return null;
@@ -61,14 +62,42 @@ function parseHttpOrigin(value: string | null | undefined): string | null {
   return parsed.origin;
 }
 
+function parseStrictOrigin(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (INVALID_ORIGIN_CHARS.test(trimmed) || trimmed.endsWith("/")) {
+    return null;
+  }
+  const parsed = parseUrl(trimmed);
+  if (!parsed) return null;
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return null;
+  }
+  if (
+    parsed.username !== "" ||
+    parsed.password !== "" ||
+    parsed.pathname !== "/" ||
+    parsed.search !== "" ||
+    parsed.hash !== ""
+  ) {
+    return null;
+  }
+  return parsed.origin;
+}
+
 function deriveAllowedOrigins(input: CsrfCheckInput): Set<string> {
   const allowedOrigins = new Set<string>();
 
   for (const trusted of input.trustedOrigins ?? []) {
-    const origin = parseHttpOrigin(trusted);
+    const origin = parseUrlOrigin(trusted);
     if (origin) {
       allowedOrigins.add(origin);
     }
+  }
+
+  if (allowedOrigins.size > 0) {
+    return allowedOrigins;
   }
 
   const requestUrl = parseUrl(input.url);
@@ -89,7 +118,7 @@ function deriveAllowedOrigins(input: CsrfCheckInput): Set<string> {
     (requestUrl?.host || null);
 
   if (proto && host && !INVALID_HOST_CHARS.test(host)) {
-    const requestOrigin = parseHttpOrigin(`${proto}://${host}`);
+    const requestOrigin = parseStrictOrigin(`${proto}://${host}`);
     if (requestOrigin) {
       allowedOrigins.add(requestOrigin);
     }
@@ -116,12 +145,12 @@ export function verifyCsrf(input: CsrfCheckInput): CsrfCheckResult {
 
   const rawOrigin = input.headers.origin?.trim();
   if (rawOrigin) {
-    const parsedOrigin = parseHttpOrigin(rawOrigin);
+    const parsedOrigin = parseStrictOrigin(rawOrigin);
     if (!parsedOrigin || !allowedOrigins.has(parsedOrigin)) {
       return FORBIDDEN;
     }
   } else {
-    const parsedRefererOrigin = parseHttpOrigin(input.headers.referer);
+    const parsedRefererOrigin = parseUrlOrigin(input.headers.referer);
     if (!parsedRefererOrigin || !allowedOrigins.has(parsedRefererOrigin)) {
       return FORBIDDEN;
     }

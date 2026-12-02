@@ -368,4 +368,97 @@ check(() => {
   );
 });
 
+// 16. trustedOrigins 설정 시 X-Forwarded-Host 스푸핑 -> 403 거부
+check(() => {
+  assert.deepEqual(
+    verifyCsrf({
+      method: "POST",
+      url: "http://localhost:3000/api/posts",
+      headers: {
+        origin: "https://evil.example",
+        forwardedProto: "https",
+        forwardedHost: "evil.example",
+        contentType: "application/json",
+      },
+      trustedOrigins: ["https://blog.abyssworks.dev"],
+    }),
+    { ok: false, status: 403, error: "Forbidden" },
+  );
+});
+
+// 17. trustedOrigins(https) 설정 시 X-Forwarded-Proto 누락으로 인한 http 다운그레이드 Origin -> 403 거부
+check(() => {
+  assert.deepEqual(
+    verifyCsrf({
+      method: "POST",
+      url: "http://blog.abyssworks.dev/api/posts",
+      headers: {
+        origin: "http://blog.abyssworks.dev",
+        host: "blog.abyssworks.dev",
+        contentType: "application/json",
+      },
+      trustedOrigins: ["https://blog.abyssworks.dev"],
+    }),
+    { ok: false, status: 403, error: "Forbidden" },
+  );
+});
+
+// 18. forwardedHost/host에 ? 또는 # 포함 시 허용 출처 등록 차단 -> 403 거부
+check(() => {
+  for (const badHost of ["evil.example?foo=1", "evil.example#frag"]) {
+    assert.deepEqual(
+      verifyCsrf({
+        method: "POST",
+        url: "http://localhost:3000/api/posts",
+        headers: {
+          origin: "https://evil.example",
+          forwardedProto: "https",
+          forwardedHost: badHost,
+          contentType: "application/json",
+        },
+      }),
+      { ok: false, status: 403, error: "Forbidden" },
+    );
+    assert.deepEqual(
+      verifyCsrf({
+        method: "POST",
+        url: "http://localhost:3000/api/posts",
+        headers: {
+          origin: "http://evil.example",
+          host: badHost,
+          contentType: "application/json",
+        },
+      }),
+      { ok: false, status: 403, error: "Forbidden" },
+    );
+  }
+});
+
+// 19. 비RFC-6454 Origin(userinfo, 경로, 쿼리, 해시, 말미 /) -> 403 거부
+check(() => {
+  for (const malformedOrigin of [
+    "https://attacker@blog.abyssworks.dev",
+    "https://user:pass@blog.abyssworks.dev",
+    "https://blog.abyssworks.dev/path",
+    "https://blog.abyssworks.dev/",
+    "https://blog.abyssworks.dev?a=1",
+    "https://blog.abyssworks.dev?",
+    "https://blog.abyssworks.dev#frag",
+    "https://blog.abyssworks.dev#",
+  ]) {
+    assert.deepEqual(
+      verifyCsrf({
+        method: "POST",
+        url: "http://localhost:3000/api/posts",
+        headers: {
+          origin: malformedOrigin,
+          contentType: "application/json",
+        },
+        trustedOrigins: ["https://blog.abyssworks.dev"],
+      }),
+      { ok: false, status: 403, error: "Forbidden" },
+    );
+  }
+});
+
 console.log(`verify-csrf: PASS ${count}`);
