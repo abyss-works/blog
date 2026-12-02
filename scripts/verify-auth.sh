@@ -62,6 +62,9 @@ fi
 echo
 echo "=== 5. CSRF 보호 ==="
 check "Origin 없는 sign-out 거부" "거부" "$(verdict "$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -X POST "$BASE/api/auth/sign-out" -H "$JSON" -d '{}')")"
+check "Origin·Referer 없는 POST /api/posts 거부" 403 "$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -X POST "$BASE/api/posts" -H "$JSON" -d '{"title":"x","content":"y"}')"
+check "타 출처 Origin POST /api/posts 거부" 403 "$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -X POST "$BASE/api/posts" -H "Origin: https://evil.example" -H "$JSON" -d '{"title":"x","content":"y"}')"
+check "text/plain POST /api/posts 거부" 415 "$(code -b "$JAR" -X POST "$BASE/api/posts" -H 'Content-Type: text/plain' -d '{"title":"x","content":"y"}')"
 
 echo
 echo "=== 6. 로그아웃 ==="
