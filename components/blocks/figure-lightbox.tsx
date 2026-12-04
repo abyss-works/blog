@@ -1,0 +1,178 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Dialog } from "radix-ui";
+import { Maximize2Icon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
+
+const MIN_SCALE = 0.75;
+const MAX_SCALE = 2.25;
+const SCALE_STEP = 0.25;
+
+export function isSafeImageSrc(src: string | undefined): src is string {
+  if (!src) return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+  if (trimmed.startsWith("./") || trimmed.startsWith("../")) return true;
+  return /^https?:\/\//i.test(trimmed);
+}
+
+interface FigureLightboxProps {
+  src: string;
+  alt?: string;
+  title?: string;
+}
+
+export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
+  const [open, setOpen] = useState(false);
+  const [scale, setScale] = useState(1);
+
+  const zoomIn = useCallback(() => {
+    setScale((prev) => Math.min(MAX_SCALE, Math.round((prev + SCALE_STEP) * 100) / 100));
+  }, []);
+
+  const zoomOut = useCallback(() => {
+    setScale((prev) => Math.max(MIN_SCALE, Math.round((prev - SCALE_STEP) * 100) / 100));
+  }, []);
+
+  const resetZoom = useCallback(() => {
+    setScale(1);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        zoomIn();
+      } else if (e.key === "-") {
+        e.preventDefault();
+        zoomOut();
+      } else if (e.key === "0") {
+        e.preventDefault();
+        resetZoom();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, zoomIn, zoomOut, resetZoom]);
+
+  if (!isSafeImageSrc(src)) {
+    return alt ? <span className="text-sm text-ink-muted">{alt}</span> : null;
+  }
+
+  const caption = (title || alt || "").trim();
+
+  function handleOpenChange(next: boolean) {
+    if (next) setScale(1);
+    setOpen(next);
+  }
+
+  return (
+    <figure className="my-7">
+      <Dialog.Root open={open} onOpenChange={handleOpenChange}>
+        <Dialog.Trigger asChild>
+          <button
+            type="button"
+            aria-label={caption ? `${caption} 확대 보기` : "이미지 확대 보기"}
+            className="dot-mat group relative block w-full cursor-zoom-in overflow-hidden rounded-[12px] border border-border p-4 text-left transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- 마크다운 외부·가변 크기 이미지 */}
+            <img
+              src={src}
+              alt={alt ?? ""}
+              loading="lazy"
+              className="mx-auto max-h-[560px] w-auto max-w-full rounded-[8px]"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1 rounded-md border border-border-strong bg-surface/90 px-2 py-1 font-mono text-[11px] text-ink-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
+              <Maximize2Icon className="size-3" />
+              Expand
+            </span>
+          </button>
+        </Dialog.Trigger>
+
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-[#040609]/88 backdrop-blur-md" />
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[92vh] w-[min(94vw,1140px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#05070B] text-[#F2F5F9] shadow-[var(--modal-shadow)] focus:outline-none">
+            <Dialog.Title className="sr-only">
+              {caption || "이미지 확대 보기"}
+            </Dialog.Title>
+            <Dialog.Description className="sr-only">
+              확대된 이미지를 확인합니다. 플러스, 마이너스, 0 키로 배율을 조절하고 Esc 키로 닫을 수 있습니다.
+            </Dialog.Description>
+
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#0A0E16] px-4 py-2.5">
+              <span className="truncate font-mono text-xs text-[#A7B3C6]">
+                {caption || "Image"}
+              </span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={zoomOut}
+                  disabled={scale <= MIN_SCALE}
+                  aria-label="축소"
+                  className="inline-flex size-7 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-[#D6DFEC] transition-colors hover:bg-white/[0.1] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <MinusIcon aria-hidden="true" className="size-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={resetZoom}
+                  aria-label="배율 100%로 초기화"
+                  className="min-w-[54px] rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 font-mono text-xs tabular-nums text-[#D6DFEC] transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {Math.round(scale * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={zoomIn}
+                  disabled={scale >= MAX_SCALE}
+                  aria-label="확대"
+                  className="inline-flex size-7 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-[#D6DFEC] transition-colors hover:bg-white/[0.1] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <PlusIcon aria-hidden="true" className="size-3.5" />
+                </button>
+                <Dialog.Close asChild>
+                  <button
+                    type="button"
+                    aria-label="닫기"
+                    className="ml-1 inline-flex h-7 items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 font-mono text-xs text-[#D6DFEC] transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <XIcon aria-hidden="true" className="size-3.5" />
+                    <span>Esc</span>
+                  </button>
+                </Dialog.Close>
+              </div>
+            </div>
+
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[#05070B] p-6">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 마크다운 외부·가변 크기 이미지 */}
+              <img
+                src={src}
+                alt={alt ?? ""}
+                style={{ transform: `scale(${scale})` }}
+                className="max-h-[72vh] w-auto max-w-full origin-center rounded-[8px] transition-transform duration-150"
+              />
+            </div>
+
+            {caption && (
+              <p className="border-t border-white/10 bg-[#0A0E16] px-4 py-2.5 text-center text-[13px] leading-relaxed text-[#A7B3C6]">
+                {caption}
+              </p>
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {caption && (
+        <figcaption className="mt-2.5 text-[13.5px] leading-[1.62] text-ink-muted">
+          {caption}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
