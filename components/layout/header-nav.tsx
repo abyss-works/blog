@@ -3,17 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { isActiveRoute } from "@/lib/navigation";
 import type { NavItem } from "@/components/layout/site-header";
 
 interface HeaderNavProps {
   items: NavItem[];
-}
-
-function isActiveRoute(pathname: string, href: string): boolean {
-  if (href === "/") {
-    return pathname === "/" || pathname.startsWith("/posts/");
-  }
-  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function HeaderNav({ items }: HeaderNavProps) {
@@ -21,7 +15,7 @@ export function HeaderNav({ items }: HeaderNavProps) {
 
   return (
     <nav aria-label="주 메뉴" className="hidden md:block">
-      <ul className="flex items-center gap-5">
+      <ul className="flex items-center gap-0.5 rounded-lg border border-border bg-sunken p-0.5">
         {items.map((item) => {
           const active = isActiveRoute(pathname, item.href);
           return (
@@ -30,10 +24,10 @@ export function HeaderNav({ items }: HeaderNavProps) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative inline-flex h-14 items-center text-[13.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm",
+                  "inline-flex h-7 items-center rounded-md px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-mineral"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "bg-surface font-medium text-ink-primary shadow-[var(--highlight-top)]"
+                    : "text-ink-muted hover:text-ink-primary",
                 )}
               >
                 {item.label}

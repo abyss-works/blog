@@ -14,8 +14,8 @@ export default async function TagsPage() {
     <Container>
       <PageHeader
         title="Tags"
-        actions={
-          <span className="font-mono text-xs tabular-nums">
+        meta={
+          <span className="font-mono tabular-nums">
             {tags.length}개의 태그
           </span>
         }

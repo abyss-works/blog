@@ -4,6 +4,23 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { PostStatus } from "@/lib/generated/prisma/enums";
 import { withAuth } from "@/lib/with-auth";
+import { getPosts } from "@/services/post";
+
+export async function GET() {
+  try {
+    const posts = await getPosts();
+    return NextResponse.json(
+      { posts },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (e) {
+    console.error("failed to fetch posts", e);
+    return NextResponse.json(
+      { error: "Failed to fetch posts" },
+      { status: 500 },
+    );
+  }
+}
 
 const createPostSchema = z.object({
   title: z.string().trim().min(1),

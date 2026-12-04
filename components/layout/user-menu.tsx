@@ -13,7 +13,7 @@ interface UserMenuProps {
 }
 
 const itemClass =
-  "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-body-secondary transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-ink-body transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function UserMenu({ email }: UserMenuProps) {
   // 연 시점의 경로를 기억해 경로가 바뀌면 닫힌 상태가 된다.
@@ -66,9 +66,9 @@ export function UserMenu({ email }: UserMenuProps) {
       <div
         id={panelId}
         hidden={!open}
-        className="absolute top-full right-0 mt-2.5 w-56 rounded-lg border border-border-strong bg-popover p-1.5 shadow-lg"
+        className="absolute top-full right-0 mt-2 w-56 rounded-lg border border-border-strong bg-surface p-1.5 shadow-[var(--modal-shadow)]"
       >
-        <p className="mb-1 truncate border-b border-border px-2.5 py-2 font-mono text-[11.5px] text-muted-foreground">
+        <p className="mb-1 truncate border-b border-border px-2.5 py-2 font-mono text-[11.5px] text-ink-muted">
           {email}
         </p>
         <Link href="/admin" className={itemClass}>

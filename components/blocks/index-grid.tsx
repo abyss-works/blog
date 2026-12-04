@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Count } from "@/types/blog";
+import type { Count } from "@/types/blog";
 
 interface IndexGridProps {
   items: Count[];
@@ -16,25 +16,28 @@ export function IndexGrid({
   variant = "rows",
 }: IndexGridProps) {
   if (items.length === 0) {
-    return <p className="py-12 text-sm text-muted-foreground">{emptyText}</p>;
+    return <p className="py-12 text-sm text-ink-muted">{emptyText}</p>;
   }
 
   if (variant === "tags") {
     return (
       <ul className="mb-16 grid grid-cols-1 border-t border-border sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (
-          <li key={item.name} className="hairline-sheen border-b border-border">
+          <li
+            key={item.name}
+            className="border-b border-border transition-colors hover:bg-surface"
+          >
             <Link
               href={hrefOf(item.name)}
-              className="group flex items-baseline justify-between gap-4 py-4 pr-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
+              className="group flex items-baseline justify-between gap-4 px-3 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
             >
-              <span className="truncate font-mono text-[13px] text-body-secondary transition-colors group-hover:text-foreground">
-                <span aria-hidden="true" className="mr-0.5 text-muted-foreground opacity-55">
+              <span className="truncate font-mono text-[13px] text-ink-body transition-colors group-hover:text-ink-primary">
+                <span aria-hidden="true" className="mr-0.5 text-ink-muted">
                   #
                 </span>
                 {item.name}
               </span>
-              <span className="font-mono text-[11.5px] tabular-nums text-muted-foreground transition-colors group-hover:text-mineral">
+              <span className="font-mono text-[11.5px] tabular-nums text-ink-muted transition-colors group-hover:text-accent">
                 {item.count}
               </span>
             </Link>
@@ -45,17 +48,20 @@ export function IndexGrid({
   }
 
   return (
-    <ul className="mb-16">
+    <ul className="mb-16 border-t border-border">
       {items.map((item) => (
-        <li key={item.name} className="hairline-sheen border-b border-border">
+        <li
+          key={item.name}
+          className="border-b border-border transition-colors hover:bg-surface"
+        >
           <Link
             href={hrefOf(item.name)}
-            className="group flex items-baseline justify-between gap-6 py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
+            className="group flex items-baseline justify-between gap-6 px-3 py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
           >
-            <span className="truncate text-[16.5px] font-medium text-title transition-colors group-hover:text-foreground">
+            <span className="truncate text-[16px] font-medium text-ink-primary transition-colors group-hover:text-accent">
               {item.name}
             </span>
-            <span className="shrink-0 font-mono text-[12.5px] tabular-nums text-muted-foreground transition-colors group-hover:text-mineral">
+            <span className="shrink-0 font-mono text-[12.5px] tabular-nums text-ink-muted transition-colors group-hover:text-accent">
               {item.count} {item.count === 1 ? "post" : "posts"}
             </span>
           </Link>

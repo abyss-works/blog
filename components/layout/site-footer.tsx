@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Container } from "@/components/layout/container";
 
 const linkClass =
-  "inline-flex h-8 min-w-8 items-center justify-center px-1.5 text-[12.5px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm";
+  "inline-flex h-8 min-w-8 items-center justify-center px-1.5 text-[12.5px] text-ink-muted transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm";
 
 function GitHubMark() {
   // lucide는 브랜드 아이콘을 제공하지 않아 GitHub 마크를 직접 그린다.
@@ -16,7 +16,7 @@ function GitHubMark() {
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-border py-7">
-      <Container className="flex flex-wrap items-center justify-between gap-4 text-[12.5px] text-muted-foreground">
+      <Container className="flex flex-wrap items-center justify-between gap-4 text-[12.5px] text-ink-muted">
         <span>&copy; {new Date().getFullYear()} Abyssworks Studio</span>
         <nav aria-label="푸터">
           <ul className="flex items-center gap-4">
@@ -28,7 +28,8 @@ export function SiteFooter() {
             <li>
               <a
                 href="https://github.com/abyss-works"
-                rel="noreferrer"
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="GitHub"
                 className={linkClass}
               >

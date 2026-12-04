@@ -21,12 +21,14 @@ export default async function CategoryPage({ params }: PageProps) {
   return (
     <Container>
       <PageHeader
-        eyebrow="Category"
+        backLink={{ href: "/categories", label: "Categories" }}
         title={category}
-        actions={
-          <span className="font-mono text-xs tabular-nums">
-            {posts.length}개의 글
-          </span>
+        meta={
+          <>
+            <span>Category</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums">{posts.length}개의 글</span>
+          </>
         }
       />
       <PostStream posts={posts} emptyText="이 카테고리의 글이 없습니다." />

@@ -13,12 +13,12 @@ export default function SignInPage() {
     <div className="flex min-h-[64vh] items-center justify-center px-4 py-14">
       <section
         aria-label="로그인"
-        className="frame-top-sheen w-full max-w-[392px] rounded-[10px] border border-border bg-card px-7 py-7.5"
+        className="w-full max-w-[420px] rounded-xl border border-border bg-surface px-7 py-8 shadow-[var(--surface-elevation)]"
       >
-        <h1 className="text-[21px] font-semibold tracking-[-0.025em] text-foreground">
+        <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-ink-primary">
           Sign in
         </h1>
-        <p className="mt-1.5 mb-6 text-[13.5px] text-muted-foreground">
+        <p className="mt-1.5 mb-6 text-[13.5px] text-ink-muted">
           글 작성과 관리를 위해 계정으로 로그인합니다.
         </p>
         <SignInForm googleEnabled={googleEnabled} />
