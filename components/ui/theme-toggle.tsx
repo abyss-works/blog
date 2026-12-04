@@ -24,6 +24,7 @@ export function ThemeToggle() {
       size="icon"
       aria-label={dark ? "라이트 테마로 전환" : "다크 테마로 전환"}
       onClick={() => setTheme(dark ? "light" : "dark")}
+      className="rounded-md text-ink-muted hover:bg-surface-hover hover:text-ink-primary"
     >
       {dark ? (
         <SunIcon aria-hidden="true" className="size-[15px]" />
