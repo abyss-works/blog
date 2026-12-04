@@ -296,7 +296,7 @@ export function CommandSearch() {
       </Dialog.Trigger>
 
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--modal-backdrop)] backdrop-blur-[8px]" />
         <Dialog.Content
           onOpenAutoFocus={(e) => {
             e.preventDefault();
