@@ -58,6 +58,7 @@
   --color-secondary: var(--bg-surface);
   --color-secondary-foreground: var(--ink-primary);
   --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-input: var(--border-strong);
 
   /* Radius scale */
@@ -104,6 +105,7 @@
   --danger: #C53A44;
   --danger-soft: rgba(197, 58, 68, 0.08);
   --danger-border: rgba(197, 58, 68, 0.24);
+  --destructive-foreground: #FFFFFF;
 
   /* Light inline code & selection */
   --inline-code-bg: rgba(15, 23, 42, 0.06);
@@ -119,6 +121,18 @@
   --code-border: rgba(255, 255, 255, 0.08);
   --code-ink: #D6DFEC;
   --code-muted: #7D899E;
+  --code-tab: #C7D2E2;
+  --code-btn-ink: #A7B3C6;
+  --code-btn-ink-hover: #F2F5F9;
+  --code-btn-bg: rgba(255, 255, 255, 0.03);
+  --code-btn-bg-hover: rgba(255, 255, 255, 0.08);
+  --code-btn-border: rgba(255, 255, 255, 0.10);
+  --code-copied-ink: #7AD9BA;
+  --code-copied-bg: rgba(88, 184, 154, 0.14);
+  --code-copied-border: rgba(88, 184, 154, 0.40);
+  --lightbox-backdrop: rgba(4, 6, 9, 0.88);
+  --lightbox-stage: #05070B;
+  --lightbox-chip-bg: rgba(7, 9, 14, 0.84);
   --tok-comment: #7B889E;
   --tok-cmd: #8FB8FF;
   --tok-flag: #9EC5C0;
@@ -162,6 +176,7 @@
   --danger: #E06C75;
   --danger-soft: rgba(224, 108, 117, 0.10);
   --danger-border: rgba(224, 108, 117, 0.28);
+  --destructive-foreground: #07090E;
 
   /* Dark inline code & selection */
   --inline-code-bg: rgba(148, 163, 184, 0.14);

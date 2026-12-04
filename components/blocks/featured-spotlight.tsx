@@ -112,12 +112,12 @@ export function FeaturedSpotlight({ post, headings }: FeaturedSpotlightProps) {
                   <li key={heading.id}>
                     <Link
                       href={`${href}#${heading.id}`}
-                      className="group flex items-baseline gap-3 rounded px-1.5 py-1 text-[13px] leading-snug transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="group flex items-baseline gap-3 rounded px-1.5 py-1 text-[13px] leading-snug transition-colors hover:bg-[var(--code-btn-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="shrink-0 font-mono text-[11px] tabular-nums text-code-muted">
                         {String(idx + 1).padStart(2, "0")}
                       </span>
-                      <span className="truncate text-code-ink transition-colors group-hover:text-white">
+                      <span className="truncate text-code-ink transition-colors group-hover:text-[var(--code-btn-ink-hover)]">
                         {heading.text}
                       </span>
                     </Link>

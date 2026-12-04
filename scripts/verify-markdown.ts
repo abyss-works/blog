@@ -1,6 +1,11 @@
 // 목차 추출 및 읽기 시간 계산 검증. 실행: pnpm exec tsx scripts/verify-markdown.ts
 import assert from "node:assert/strict";
-import { estimateReadingMinutes, extractHeadings, slugify } from "../lib/markdown";
+import {
+  estimateReadingMinutes,
+  extractHeadings,
+  isSafeImageSrc,
+  slugify,
+} from "../lib/markdown";
 
 // 펜스 안의 ## 는 제목이 아니고, h1은 목차에 넣지 않는다.
 const a = extractHeadings(
@@ -50,4 +55,17 @@ assert.equal(
   1,
 );
 
-console.log("verify-markdown: PASS 14");
+// 이미지 URL 안전성 검증: 루트 상대·상대·http(s)만 허용하고 프로토콜 상대(//)와 위험 스킴을 차단한다.
+assert.equal(isSafeImageSrc("/images/a.svg"), true);
+assert.equal(isSafeImageSrc("./a.png"), true);
+assert.equal(isSafeImageSrc("../a.png"), true);
+assert.equal(isSafeImageSrc("https://example.com/a.png"), true);
+assert.equal(isSafeImageSrc("http://example.com/a.png"), true);
+assert.equal(isSafeImageSrc("//evil.example/a.png"), false);
+assert.equal(isSafeImageSrc("///evil.example/a.png"), false);
+assert.equal(isSafeImageSrc("javascript:alert(1)"), false);
+assert.equal(isSafeImageSrc("data:image/svg+xml;base64,abc"), false);
+assert.equal(isSafeImageSrc(""), false);
+assert.equal(isSafeImageSrc(undefined), false);
+
+console.log("verify-markdown: PASS 25");

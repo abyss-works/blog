@@ -57,10 +57,12 @@ export function HomeFeed({
     tabRefs.current[next]?.focus();
   }
 
-  if (posts.length === 0) {
-    return (
-      <section className="py-12">
-        <header className="mb-7 border-b border-border pb-6">
+  return (
+    <>
+      {posts.length > 0 ? (
+        <FeaturedSpotlight post={posts[0]} headings={featuredHeadings} />
+      ) : (
+        <header className="mt-7 border-b border-border pb-6 sm:mt-9">
           <h1 className="text-[clamp(1.5rem,2.8vw,1.875rem)] leading-tight font-semibold tracking-[-0.03em] text-ink-primary">
             Posts
           </h1>
@@ -68,13 +70,7 @@ export function HomeFeed({
             아직 발행된 글이 없습니다.
           </p>
         </header>
-      </section>
-    );
-  }
-
-  return (
-    <>
-      <FeaturedSpotlight post={posts[0]} headings={featuredHeadings} />
+      )}
 
       <section aria-label="글 목록" className="mt-10">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

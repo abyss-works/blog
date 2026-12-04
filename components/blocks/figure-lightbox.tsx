@@ -3,19 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Dialog } from "radix-ui";
 import { Maximize2Icon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
+import { isSafeImageSrc } from "@/lib/markdown";
 
 const MIN_SCALE = 0.75;
 const MAX_SCALE = 2.25;
 const SCALE_STEP = 0.25;
-
-export function isSafeImageSrc(src: string | undefined): src is string {
-  if (!src) return false;
-  const trimmed = src.trim();
-  if (!trimmed) return false;
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
-  if (trimmed.startsWith("./") || trimmed.startsWith("../")) return true;
-  return /^https?:\/\//i.test(trimmed);
-}
 
 interface FigureLightboxProps {
   src: string;
@@ -96,8 +88,8 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
         </Dialog.Trigger>
 
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-[#040609]/88 backdrop-blur-md" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[92vh] w-[min(94vw,1140px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#05070B] text-[#F2F5F9] shadow-[var(--modal-shadow)] focus:outline-none">
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--lightbox-backdrop)] backdrop-blur-md" />
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[92vh] w-[min(94vw,1140px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-[var(--code-btn-border)] bg-[var(--lightbox-stage)] text-[var(--code-btn-ink-hover)] shadow-[var(--modal-shadow)] focus:outline-none">
             <Dialog.Title className="sr-only">
               {caption || "이미지 확대 보기"}
             </Dialog.Title>
@@ -105,8 +97,8 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
               확대된 이미지를 확인합니다. 플러스, 마이너스, 0 키로 배율을 조절하고 Esc 키로 닫을 수 있습니다.
             </Dialog.Description>
 
-            <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#0A0E16] px-4 py-2.5">
-              <span className="truncate font-mono text-xs text-[#A7B3C6]">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--code-btn-border)] bg-[var(--code-header)] px-4 py-2.5">
+              <span className="truncate font-mono text-xs text-[var(--code-btn-ink)]">
                 {caption || "Image"}
               </span>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -115,7 +107,7 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
                   onClick={zoomOut}
                   disabled={scale <= MIN_SCALE}
                   aria-label="축소"
-                  className="inline-flex size-7 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-[#D6DFEC] transition-colors hover:bg-white/[0.1] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex size-7 items-center justify-center rounded-md border border-[var(--code-btn-border)] bg-[var(--code-btn-bg)] text-[var(--code-ink)] transition-colors hover:bg-[var(--code-btn-bg-hover)] hover:text-[var(--code-btn-ink-hover)] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <MinusIcon aria-hidden="true" className="size-3.5" />
                 </button>
@@ -123,7 +115,7 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
                   type="button"
                   onClick={resetZoom}
                   aria-label="배율 100%로 초기화"
-                  className="min-w-[54px] rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 font-mono text-xs tabular-nums text-[#D6DFEC] transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-w-[54px] rounded-md border border-[var(--code-btn-border)] bg-[var(--code-btn-bg)] px-2 py-1 font-mono text-xs tabular-nums text-[var(--code-ink)] transition-colors hover:bg-[var(--code-btn-bg-hover)] hover:text-[var(--code-btn-ink-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {Math.round(scale * 100)}%
                 </button>
@@ -132,7 +124,7 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
                   onClick={zoomIn}
                   disabled={scale >= MAX_SCALE}
                   aria-label="확대"
-                  className="inline-flex size-7 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-[#D6DFEC] transition-colors hover:bg-white/[0.1] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex size-7 items-center justify-center rounded-md border border-[var(--code-btn-border)] bg-[var(--code-btn-bg)] text-[var(--code-ink)] transition-colors hover:bg-[var(--code-btn-bg-hover)] hover:text-[var(--code-btn-ink-hover)] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <PlusIcon aria-hidden="true" className="size-3.5" />
                 </button>
@@ -140,7 +132,7 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
                   <button
                     type="button"
                     aria-label="닫기"
-                    className="ml-1 inline-flex h-7 items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 font-mono text-xs text-[#D6DFEC] transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="ml-1 inline-flex h-7 items-center gap-1 rounded-md border border-[var(--code-btn-border)] bg-[var(--code-btn-bg)] px-2 font-mono text-xs text-[var(--code-ink)] transition-colors hover:bg-[var(--code-btn-bg-hover)] hover:text-[var(--code-btn-ink-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <XIcon aria-hidden="true" className="size-3.5" />
                     <span>Esc</span>
@@ -149,7 +141,7 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
               </div>
             </div>
 
-            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[#05070B] p-6">
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[var(--lightbox-stage)] p-6">
               {/* eslint-disable-next-line @next/next/no-img-element -- 마크다운 외부·가변 크기 이미지 */}
               <img
                 src={src}
@@ -160,7 +152,7 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
             </div>
 
             {caption && (
-              <p className="border-t border-white/10 bg-[#0A0E16] px-4 py-2.5 text-center text-[13px] leading-relaxed text-[#A7B3C6]">
+              <p className="border-t border-[var(--code-btn-border)] bg-[var(--code-header)] px-4 py-2.5 text-center text-[13px] leading-relaxed text-[var(--code-btn-ink)]">
                 {caption}
               </p>
             )}

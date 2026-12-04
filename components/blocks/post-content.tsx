@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import type { Components } from "react-markdown";
-import { slugify, uniqueIds } from "@/lib/markdown";
+import { isSafeImageSrc, slugify, uniqueIds } from "@/lib/markdown";
 import { CodeBlock } from "@/components/blocks/code-block";
 import { FigureLightbox } from "@/components/blocks/figure-lightbox";
 import { HeadingAnchor } from "@/components/blocks/heading-anchor";
@@ -23,15 +23,6 @@ function languageOf(node: React.ReactNode): string | undefined {
   const cls = node.props.className ?? "";
   const match = cls.match(/language-([^\s]+)/);
   return match?.[1];
-}
-
-function isSafeImageSrc(src: string | undefined): src is string {
-  if (!src) return false;
-  const trimmed = src.trim();
-  if (!trimmed) return false;
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
-  if (trimmed.startsWith("./") || trimmed.startsWith("../")) return true;
-  return /^https?:\/\//i.test(trimmed);
 }
 
 function buildComponents(): Components {

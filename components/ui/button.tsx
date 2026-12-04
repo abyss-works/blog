@@ -11,7 +11,7 @@ const buttonVariants = cva(
       variant: {
         default: "bg-accent text-accent-ink hover:bg-accent-hover",
         destructive:
-          "bg-danger text-white hover:bg-danger/90 focus-visible:ring-danger/25",
+          "bg-danger text-destructive-foreground hover:bg-danger/90 focus-visible:ring-danger/25",
         outline:
           "border border-border-strong bg-transparent text-ink-primary hover:border-accent-border hover:bg-surface-hover",
         secondary:

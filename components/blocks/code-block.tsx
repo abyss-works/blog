@@ -47,14 +47,14 @@ export function CodeBlock({ language, children }: CodeBlockProps) {
             aria-hidden="true"
             className="h-3.5 w-3.5 shrink-0 text-[var(--code-muted)]"
           />
-          <span className="truncate font-mono text-[12px] text-[#C7D2E2]">
+          <span className="truncate font-mono text-[12px] text-[var(--code-tab)]">
             {language || "code"}
           </span>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
           {language && (
-            <span className="hidden rounded border border-white/10 bg-white/[0.03] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--code-muted)] sm:inline">
+            <span className="hidden rounded border border-[var(--code-btn-border)] bg-[var(--code-btn-bg)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--code-muted)] sm:inline">
               {language}
             </span>
           )}
@@ -65,8 +65,8 @@ export function CodeBlock({ language, children }: CodeBlockProps) {
             className={cn(
               "inline-flex h-6 items-center gap-1 rounded-[6px] border px-2 font-mono text-[11.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               copied
-                ? "border-[var(--ok-border)] bg-[var(--ok-soft)] text-[var(--ok)]"
-                : "border-white/10 bg-white/[0.03] text-[#A7B3C6] hover:bg-white/[0.07] hover:text-white",
+                ? "border-[var(--code-copied-border)] bg-[var(--code-copied-bg)] text-[var(--code-copied-ink)]"
+                : "border-[var(--code-btn-border)] bg-[var(--code-btn-bg)] text-[var(--code-btn-ink)] hover:bg-[var(--code-btn-bg-hover)] hover:text-[var(--code-btn-ink-hover)]",
             )}
           >
             {copied ? (
