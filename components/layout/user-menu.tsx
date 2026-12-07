@@ -13,7 +13,7 @@ interface UserMenuProps {
 }
 
 const itemClass =
-  "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-body-secondary transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-ink-body transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function UserMenu({ email }: UserMenuProps) {
   // 연 시점의 경로를 기억해 경로가 바뀌면 닫힌 상태가 된다.
@@ -22,6 +22,7 @@ export function UserMenu({ email }: UserMenuProps) {
   const open = openedAt === pathname;
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   // 바깥 클릭과 Escape로 닫는다. document는 외부 시스템이라 Effect로 구독한다.
   useEffect(() => {
@@ -30,7 +31,10 @@ export function UserMenu({ email }: UserMenuProps) {
       if (!rootRef.current?.contains(e.target as Node)) setOpenedAt(null);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenedAt(null);
+      if (e.key === "Escape") {
+        setOpenedAt(null);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -53,6 +57,7 @@ export function UserMenu({ email }: UserMenuProps) {
   return (
     <div ref={rootRef} className="relative">
       <Button
+        ref={triggerRef}
         type="button"
         variant="ghost"
         size="icon"
@@ -66,12 +71,16 @@ export function UserMenu({ email }: UserMenuProps) {
       <div
         id={panelId}
         hidden={!open}
-        className="absolute top-full right-0 mt-2.5 w-56 rounded-lg border border-border-strong bg-popover p-1.5 shadow-lg"
+        className="absolute top-full right-0 mt-2 w-56 rounded-lg border border-border-strong bg-surface p-1.5 shadow-[var(--modal-shadow)]"
       >
-        <p className="mb-1 truncate border-b border-border px-2.5 py-2 font-mono text-[11.5px] text-muted-foreground">
+        <p className="mb-1 truncate border-b border-border px-2.5 py-2 font-mono text-[11.5px] text-ink-muted">
           {email}
         </p>
-        <Link href="/admin" className={itemClass}>
+        <Link
+          href="/admin"
+          onClick={() => setOpenedAt(null)}
+          className={itemClass}
+        >
           <PenLineIcon aria-hidden="true" className="size-3.5" />
           New Post
         </Link>

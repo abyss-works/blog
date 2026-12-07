@@ -1,16 +1,23 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { BlogPost, Count } from "@/types/blog";
+import type { BlogPost, Count } from "@/types/blog";
+import type { Heading } from "@/lib/markdown";
+import { FeaturedSpotlight } from "@/components/blocks/featured-spotlight";
 import { PostStream } from "@/components/blocks/post-stream";
 import { cn } from "@/lib/utils";
 
 interface HomeFeedProps {
   posts: BlogPost[];
   categories: Count[];
+  featuredHeadings: Heading[];
 }
 
-export function HomeFeed({ posts, categories }: HomeFeedProps) {
+export function HomeFeed({
+  posts,
+  categories,
+  featuredHeadings,
+}: HomeFeedProps) {
   // null은 전체(All) 선택을 뜻하며 소문자 "all" 카테고리와의 충돌을 막는다.
   const [selected, setSelected] = useState<string | null>(null);
   const baseId = useId();
@@ -52,71 +59,77 @@ export function HomeFeed({ posts, categories }: HomeFeedProps) {
 
   return (
     <>
-      <section className="border-b border-border pt-7 sm:pt-10">
-        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-4 sm:gap-6">
-          <h1 className="text-[clamp(1.5rem,2.8vw,1.8125rem)] leading-tight font-semibold tracking-[-0.03em] text-foreground">
-            Abyssworks Studio
+      {posts.length > 0 ? (
+        <FeaturedSpotlight post={posts[0]} headings={featuredHeadings} />
+      ) : (
+        <header className="mt-7 border-b border-border pb-6 sm:mt-9">
+          <h1 className="text-[clamp(1.5rem,2.8vw,1.875rem)] leading-tight font-semibold tracking-[-0.03em] text-ink-primary">
+            Posts
           </h1>
-          <p className="max-w-[50ch] text-sm text-muted-foreground">
-            Solutions against the Deep · 인프라, 백엔드, 프런트엔드를 만들고 운영하며 배운 기록.
+          <p className="mt-2 text-sm text-ink-muted">
+            아직 발행된 글이 없습니다.
           </p>
-        </div>
+        </header>
+      )}
 
-        {/* 수평 스크롤 시 포커스 링이 잘리지 않도록 좌우·상하 여유 패딩을 둔다. */}
-        <div
-          role="tablist"
-          aria-label="카테고리 필터"
-          className="-mx-1 flex items-center gap-5 overflow-x-auto px-1 pt-1"
-        >
-          {tabs.map((tab, idx) => {
-            const active = tab.key === selected;
-            const tabId = `${baseId}-tab-${idx}`;
-            return (
-              <button
-                key={tab.key ?? "__all__"}
-                ref={(el) => {
-                  tabRefs.current[idx] = el;
-                }}
-                id={tabId}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-controls={panelId}
-                tabIndex={active ? 0 : -1}
-                onClick={() => setSelected(tab.key)}
-                onKeyDown={(e) => handleKeyDown(e, idx)}
-                className={cn(
-                  "relative inline-flex items-baseline gap-1.5 pt-2 pb-3 text-[13.5px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:rounded-sm",
-                  active
-                    ? "font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-mineral"
-                    : "text-muted-foreground hover:text-body-secondary",
-                )}
-              >
-                {tab.label}
-                <span
+      <section aria-label="글 목록" className="mt-10">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          {/* 수평 스크롤 시 포커스 링이 잘리지 않도록 좌우·상하 여유 패딩을 둔다. */}
+          <div
+            role="tablist"
+            aria-label="카테고리 필터"
+            className="-mx-1 flex max-w-full items-center gap-1 overflow-x-auto p-1"
+          >
+            {tabs.map((tab, idx) => {
+              const active = idx === activeIndex;
+              const tabId = `${baseId}-tab-${idx}`;
+              return (
+                <button
+                  key={tab.key ?? "__all__"}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
+                  id={tabId}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-controls={panelId}
+                  tabIndex={active ? 0 : -1}
+                  onClick={() => setSelected(tab.key)}
+                  onKeyDown={(e) => handleKeyDown(e, activeIndex)}
                   className={cn(
-                    "font-mono text-[11px] tabular-nums",
-                    active ? "text-mineral" : "text-muted-foreground",
+                    "inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-[13px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active
+                      ? "border-accent-border bg-accent-soft font-medium text-accent-soft-ink"
+                      : "border-transparent bg-transparent text-ink-muted hover:border-border hover:bg-surface hover:text-ink-primary",
                   )}
                 >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
+                  <span>{tab.label}</span>
+                  <span
+                    className={cn(
+                      "font-mono text-[11px] tabular-nums",
+                      active ? "text-accent-soft-ink" : "text-ink-muted",
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div id={panelId} role="tabpanel" aria-labelledby={activeTabId}>
+          <PostStream
+            posts={visiblePosts}
+            emptyText={
+              selected === null
+                ? "아직 글이 없습니다."
+                : "이 카테고리의 글이 없습니다."
+            }
+          />
         </div>
       </section>
-
-      <div id={panelId} role="tabpanel" aria-labelledby={activeTabId}>
-        <PostStream
-          posts={visiblePosts}
-          emptyText={
-            selected === null
-              ? "아직 글이 없습니다."
-              : "이 카테고리의 글이 없습니다."
-          }
-        />
-      </div>
     </>
   );
 }

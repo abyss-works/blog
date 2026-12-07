@@ -21,17 +21,19 @@ export default async function TagPage({ params }: PageProps) {
   return (
     <Container>
       <PageHeader
-        eyebrow="Tag"
+        backLink={{ href: "/tags", label: "Tags" }}
         title={
           <>
-            <span className="text-muted-foreground">#</span>
+            <span className="text-ink-muted">#</span>
             {tag}
           </>
         }
-        actions={
-          <span className="font-mono text-xs tabular-nums">
-            {posts.length}개의 글
-          </span>
+        meta={
+          <>
+            <span>Tag</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums">{posts.length}개의 글</span>
+          </>
         }
       />
       <PostStream posts={posts} emptyText="이 태그의 글이 없습니다." />

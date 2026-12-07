@@ -75,7 +75,7 @@ export function SignInForm({ googleEnabled }: SignInFormProps) {
             <GoogleMark />
             Continue with Google
           </Button>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+          <div className="flex items-center gap-3 text-xs text-ink-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
             또는 이메일로
           </div>
         </>
@@ -83,7 +83,7 @@ export function SignInForm({ googleEnabled }: SignInFormProps) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="email" className="text-[13px] text-body-secondary">
+          <Label htmlFor="email" className="text-[13px] text-ink-body">
             이메일
           </Label>
           <Input
@@ -97,7 +97,7 @@ export function SignInForm({ googleEnabled }: SignInFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="password" className="text-[13px] text-body-secondary">
+          <Label htmlFor="password" className="text-[13px] text-ink-body">
             비밀번호
           </Label>
           <Input
@@ -111,13 +111,13 @@ export function SignInForm({ googleEnabled }: SignInFormProps) {
         </div>
 
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
 
         <Button type="submit" className="mt-1 h-9.5 w-full" disabled={pending}>
-          {pending ? "확인 중..." : "로그인"}
+          {pending ? "확인 중..." : "Sign in"}
         </Button>
       </form>
     </div>

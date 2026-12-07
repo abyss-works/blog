@@ -14,8 +14,8 @@ export default async function CategoriesPage() {
     <Container>
       <PageHeader
         title="Categories"
-        actions={
-          <span className="font-mono text-xs tabular-nums">
+        meta={
+          <span className="font-mono tabular-nums">
             {categories.length}개의 카테고리
           </span>
         }

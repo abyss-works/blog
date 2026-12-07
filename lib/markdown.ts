@@ -154,3 +154,14 @@ export function estimateReadingMinutes(
   const minutes = cjkChars / 400 + latinWords / 220;
   return Math.max(1, Math.round(minutes));
 }
+
+/** 마크다운 이미지 경로가 안전한지 검증한다. 프로토콜 상대 URL(`//...`)과 위험 스킴을 차단한다. */
+export function isSafeImageSrc(src: string | undefined): src is string {
+  if (!src) return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("//")) return false;
+  if (trimmed.startsWith("/")) return true;
+  if (trimmed.startsWith("./") || trimmed.startsWith("../")) return true;
+  return /^https?:\/\//i.test(trimmed);
+}

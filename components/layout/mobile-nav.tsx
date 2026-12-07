@@ -1,21 +1,15 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MenuIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { isActiveRoute } from "@/lib/navigation";
 import type { NavItem } from "@/components/layout/site-header";
 
 interface MobileNavProps {
   items: NavItem[];
-}
-
-function isActiveRoute(pathname: string, href: string): boolean {
-  if (href === "/") {
-    return pathname === "/" || pathname.startsWith("/posts/");
-  }
-  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function MobileNav({ items }: MobileNavProps) {
@@ -25,10 +19,32 @@ export function MobileNav({ items }: MobileNavProps) {
   const pathname = usePathname();
   const open = openedAt === pathname;
   const setOpen = (next: boolean) => setOpenedAt(next ? pathname : null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpenedAt(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenedAt(null);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   return (
-    <div className="md:hidden">
+    <div ref={rootRef} className="md:hidden">
       <Button
+        ref={triggerRef}
         type="button"
         variant="ghost"
         size="icon"
@@ -47,15 +63,16 @@ export function MobileNav({ items }: MobileNavProps) {
         id={panelId}
         aria-label="모바일 주 메뉴"
         hidden={!open}
-        className="absolute inset-x-0 top-full border-b border-border bg-background"
+        className="absolute inset-x-0 top-full border-b border-border bg-canvas"
       >
         <ul className="flex flex-col px-4 py-2">
           {items.map((item) => (
             <li key={item.href} className="border-b border-border last:border-b-0">
               <Link
                 href={item.href}
+                onClick={() => setOpen(false)}
                 aria-current={isActiveRoute(pathname, item.href) ? "page" : undefined}
-                className="block py-3 text-[14.5px] text-body-secondary transition-colors hover:text-foreground aria-[current]:font-medium aria-[current]:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="block py-3 text-[14.5px] text-ink-body transition-colors hover:text-ink-primary aria-[current]:font-medium aria-[current]:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {item.label}
               </Link>

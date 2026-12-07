@@ -7,11 +7,11 @@ import { PostForm } from "./post-form";
 export const metadata: Metadata = { title: "New Post" };
 
 export default async function AdminPage() {
-  const { user } = await verifySession();
+  const session = await verifySession();
 
   return (
-    <Container size="narrow" className="pb-16">
-      <PageHeader title="New Post" description={user.email} />
+    <Container size="wide" className="py-8">
+      <PageHeader title="New Post" description={session.user.email} />
       <PostForm />
     </Container>
   );
