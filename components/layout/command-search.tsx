@@ -72,8 +72,7 @@ export function CommandSearch() {
   const pendingHeadingIdRef = useRef<string | null>(null);
   const inFlightRef = useRef(false);
   const listboxId = useId();
-  const optionId = (key: string) =>
-    `${listboxId}-${key.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+  const optionId = (idx: number) => `${listboxId}-opt-${idx}`;
 
   const loadPosts = useCallback(async (opts?: { silent?: boolean }) => {
     if (inFlightRef.current) return;
@@ -356,7 +355,9 @@ export function CommandSearch() {
               aria-expanded={open}
               aria-controls={listboxId}
               aria-autocomplete="list"
-              aria-activedescendant={activeKey ? optionId(activeKey) : undefined}
+              aria-activedescendant={
+                flatEntries.length > 0 ? optionId(safeActiveIndex) : undefined
+              }
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -450,12 +451,13 @@ export function CommandSearch() {
                       return (
                         <li key={key} role="presentation">
                           <button
-                            id={optionId(key)}
+                            id={optionId(idx)}
                             ref={(el) => {
                               if (el) itemRefs.current.set(key, el);
                               else itemRefs.current.delete(key);
                             }}
                             type="button"
+                            tabIndex={-1}
                             role="option"
                             aria-selected={active}
                             onMouseEnter={() => {
@@ -518,12 +520,13 @@ export function CommandSearch() {
                     return (
                       <li key={key} role="presentation">
                         <button
-                          id={optionId(key)}
+                          id={optionId(idx)}
                           ref={(el) => {
                             if (el) itemRefs.current.set(key, el);
                             else itemRefs.current.delete(key);
                           }}
                           type="button"
+                          tabIndex={-1}
                           role="option"
                           aria-selected={active}
                           onMouseEnter={() => {
@@ -574,12 +577,13 @@ export function CommandSearch() {
                     return (
                       <li key={key} role="presentation">
                         <button
-                          id={optionId(key)}
+                          id={optionId(idx)}
                           ref={(el) => {
                             if (el) itemRefs.current.set(key, el);
                             else itemRefs.current.delete(key);
                           }}
                           type="button"
+                          tabIndex={-1}
                           role="option"
                           aria-selected={active}
                           onMouseEnter={() => {
