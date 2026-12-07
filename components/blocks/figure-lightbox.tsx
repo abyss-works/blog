@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog } from "radix-ui";
 import { Maximize2Icon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
 import { isSafeImageSrc } from "@/lib/markdown";
+import { cn } from "@/lib/utils";
 
 const MIN_SCALE = 0.75;
 const MAX_SCALE = 2.25;
@@ -18,14 +19,28 @@ interface FigureLightboxProps {
 export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
   const [open, setOpen] = useState(false);
   const [scale, setScale] = useState(1);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [baseSize, setBaseSize] = useState<{ w: number; h: number } | null>(
+    null,
+  );
+
+  const ensureBaseSize = useCallback(() => {
+    if (baseSize) return;
+    const rect = imgRef.current?.getBoundingClientRect();
+    if (rect && rect.width > 0 && rect.height > 0) {
+      setBaseSize({ w: rect.width / scale, h: rect.height / scale });
+    }
+  }, [baseSize, scale]);
 
   const zoomIn = useCallback(() => {
+    ensureBaseSize();
     setScale((prev) => Math.min(MAX_SCALE, Math.round((prev + SCALE_STEP) * 100) / 100));
-  }, []);
+  }, [ensureBaseSize]);
 
   const zoomOut = useCallback(() => {
+    ensureBaseSize();
     setScale((prev) => Math.max(MIN_SCALE, Math.round((prev - SCALE_STEP) * 100) / 100));
-  }, []);
+  }, [ensureBaseSize]);
 
   const resetZoom = useCallback(() => {
     setScale(1);
@@ -57,7 +72,8 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
   const caption = (title || alt || "").trim();
 
   function handleOpenChange(next: boolean) {
-    if (next) setScale(1);
+    setScale(1);
+    if (!next) setBaseSize(null);
     setOpen(next);
   }
 
@@ -141,13 +157,33 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
               </div>
             </div>
 
-            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[var(--lightbox-stage)] p-6">
+            <div className="flex min-h-0 flex-1 overflow-auto bg-[var(--lightbox-stage)] p-6">
               {/* eslint-disable-next-line @next/next/no-img-element -- 마크다운 외부·가변 크기 이미지 */}
               <img
+                ref={imgRef}
                 src={src}
                 alt={alt ?? ""}
-                style={{ transform: `scale(${scale})` }}
-                className="max-h-[72vh] w-auto max-w-full origin-center rounded-[8px] transition-transform duration-150"
+                onLoad={() => {
+                  if (scale !== 1) return;
+                  const rect = imgRef.current?.getBoundingClientRect();
+                  if (rect && rect.width > 0 && rect.height > 0) {
+                    setBaseSize({ w: rect.width, h: rect.height });
+                  }
+                }}
+                style={
+                  baseSize && scale !== 1
+                    ? {
+                        width: `${Math.round(baseSize.w * scale)}px`,
+                        height: `${Math.round(baseSize.h * scale)}px`,
+                        maxWidth: "none",
+                        maxHeight: "none",
+                      }
+                    : undefined
+                }
+                className={cn(
+                  "m-auto shrink-0 rounded-[8px]",
+                  (scale === 1 || !baseSize) && "max-h-[72vh] w-auto max-w-full",
+                )}
               />
             </div>
 

@@ -22,6 +22,7 @@ export function UserMenu({ email }: UserMenuProps) {
   const open = openedAt === pathname;
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   // 바깥 클릭과 Escape로 닫는다. document는 외부 시스템이라 Effect로 구독한다.
   useEffect(() => {
@@ -30,7 +31,10 @@ export function UserMenu({ email }: UserMenuProps) {
       if (!rootRef.current?.contains(e.target as Node)) setOpenedAt(null);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenedAt(null);
+      if (e.key === "Escape") {
+        setOpenedAt(null);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -53,6 +57,7 @@ export function UserMenu({ email }: UserMenuProps) {
   return (
     <div ref={rootRef} className="relative">
       <Button
+        ref={triggerRef}
         type="button"
         variant="ghost"
         size="icon"
@@ -71,7 +76,11 @@ export function UserMenu({ email }: UserMenuProps) {
         <p className="mb-1 truncate border-b border-border px-2.5 py-2 font-mono text-[11.5px] text-ink-muted">
           {email}
         </p>
-        <Link href="/admin" className={itemClass}>
+        <Link
+          href="/admin"
+          onClick={() => setOpenedAt(null)}
+          className={itemClass}
+        >
           <PenLineIcon aria-hidden="true" className="size-3.5" />
           New Post
         </Link>

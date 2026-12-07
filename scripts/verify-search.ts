@@ -1,6 +1,7 @@
 // 내비게이션 활성 판정 및 명령형 검색 필터 검증. 실행: pnpm exec tsx scripts/verify-search.ts
 import assert from "node:assert/strict";
 import { isActiveRoute } from "../lib/navigation";
+import { toKebab } from "../lib/slug";
 import {
   filterHeadings,
   filterSearchPosts,
@@ -113,4 +114,13 @@ assert.deepEqual(
 );
 assert.deepEqual(filterHeadings(sampleHeadings, "없는항목"), []);
 
-console.log("verify-search: PASS 20");
+// 4. toKebab
+assert.equal(toKebab("Hello World Architecture"), "hello-world-architecture");
+assert.equal(toKebab("한글 제목만 있는 글"), "");
+assert.equal(
+  toKebab("  Next.js 16!!  ---  Cache & ISR (Guide)  "),
+  "nextjs-16-cache-isr-guide",
+);
+assert.equal(toKebab("Kubernetes 네트워크 구조 정리"), "kubernetes");
+
+console.log("verify-search: PASS 24");

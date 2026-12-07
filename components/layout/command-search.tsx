@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Dialog } from "radix-ui";
@@ -25,11 +25,10 @@ import {
 
 type FetchStatus = "idle" | "loading" | "ready" | "error";
 
-interface CommandEntry {
-  key: string;
-  group: "articles" | "headings" | "actions";
-  onSelect: () => void;
-}
+type CommandEntry =
+  | { key: string; group: "articles"; href: string }
+  | { key: string; group: "headings"; headingId: string }
+  | { key: string; group: "actions"; onSelect: () => void };
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -70,9 +69,18 @@ export function CommandSearch() {
 
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const pendingHeadingIdRef = useRef<string | null>(null);
+  const inFlightRef = useRef(false);
+  const listboxId = useId();
+  const optionId = (key: string) =>
+    `${listboxId}-${key.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 
-  const loadPosts = useCallback(async () => {
-    setStatus("loading");
+  const loadPosts = useCallback(async (opts?: { silent?: boolean }) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    if (!opts?.silent) {
+      setStatus("loading");
+    }
     try {
       const res = await fetch("/api/posts", { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -88,7 +96,11 @@ export function CommandSearch() {
       setPosts((data as { posts: SearchPostItem[] }).posts);
       setStatus("ready");
     } catch {
-      setStatus("error");
+      if (!opts?.silent) {
+        setStatus("error");
+      }
+    } finally {
+      inFlightRef.current = false;
     }
   }, []);
 
@@ -97,8 +109,10 @@ export function CommandSearch() {
     setActiveIndex(0);
     setHeadings(readArticleHeadings());
     setOpen(true);
-    if (status === "idle") {
+    if (status === "idle" || status === "error") {
       void loadPosts();
+    } else if (status === "ready") {
+      void loadPosts({ silent: true });
     }
   }, [loadPosts, status]);
 
@@ -217,24 +231,14 @@ export function CommandSearch() {
       list.push({
         key: `post:${post.id}`,
         group: "articles",
-        onSelect: () => {
-          setOpen(false);
-          router.push(postHref(post));
-        },
+        href: postHref(post),
       });
     }
     for (const heading of matchedHeadings) {
       list.push({
         key: `heading:${heading.id}`,
         group: "headings",
-        onSelect: () => {
-          setOpen(false);
-          const target = document.getElementById(heading.id);
-          if (target) {
-            target.scrollIntoView({ behavior: "smooth", block: "start" });
-            window.history.replaceState(null, "", `#${heading.id}`);
-          }
-        },
+        headingId: heading.id,
       });
     }
     for (const action of matchedActions) {
@@ -245,7 +249,20 @@ export function CommandSearch() {
       });
     }
     return list;
-  }, [matchedPosts, matchedHeadings, matchedActions, router]);
+  }, [matchedPosts, matchedHeadings, matchedActions]);
+
+  const runEntry = (entry: CommandEntry | undefined) => {
+    if (!entry) return;
+    if (entry.group === "articles") {
+      setOpen(false);
+      router.push(entry.href);
+    } else if (entry.group === "headings") {
+      pendingHeadingIdRef.current = entry.headingId;
+      setOpen(false);
+    } else {
+      entry.onSelect();
+    }
+  };
 
   const safeActiveIndex =
     flatEntries.length === 0 ? 0 : Math.min(activeIndex, flatEntries.length - 1);
@@ -269,7 +286,7 @@ export function CommandSearch() {
       );
     } else if (e.key === "Enter") {
       e.preventDefault();
-      flatEntries[safeActiveIndex]?.onSelect();
+      runEntry(flatEntries[safeActiveIndex]);
     }
   };
 
@@ -302,6 +319,24 @@ export function CommandSearch() {
             e.preventDefault();
             inputRef.current?.focus();
           }}
+          onCloseAutoFocus={(e) => {
+            const headingId = pendingHeadingIdRef.current;
+            if (!headingId) return;
+            pendingHeadingIdRef.current = null;
+            e.preventDefault();
+            requestAnimationFrame(() => {
+              const target = document.getElementById(headingId);
+              if (!target) return;
+              const reduced = window.matchMedia(
+                "(prefers-reduced-motion: reduce)",
+              ).matches;
+              target.scrollIntoView({
+                behavior: reduced ? "auto" : "smooth",
+                block: "start",
+              });
+              window.history.replaceState(null, "", `#${headingId}`);
+            });
+          }}
           className="fixed top-[12vh] left-1/2 z-50 w-[min(92vw,580px)] -translate-x-1/2 overflow-hidden rounded-xl border border-border-strong bg-surface shadow-[var(--modal-shadow)] focus:outline-none"
         >
           <Dialog.Title className="sr-only">Search</Dialog.Title>
@@ -309,7 +344,7 @@ export function CommandSearch() {
             글, 현재 페이지 소제목, 빠른 이동 항목을 검색합니다.
           </Dialog.Description>
 
-          <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-3">
+          <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
             <SearchIcon
               aria-hidden="true"
               className="size-4 shrink-0 text-ink-muted"
@@ -317,6 +352,11 @@ export function CommandSearch() {
             <input
               ref={inputRef}
               type="text"
+              role="combobox"
+              aria-expanded={open}
+              aria-controls={listboxId}
+              aria-autocomplete="list"
+              aria-activedescendant={activeKey ? optionId(activeKey) : undefined}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -353,109 +393,132 @@ export function CommandSearch() {
           </div>
 
           <div
+            id={listboxId}
             role="listbox"
             aria-label="검색 결과"
             className="max-h-[min(60vh,420px)] overflow-y-auto p-2"
           >
             {/* Articles group */}
-            <div className="mb-2">
-              <p className="px-2.5 py-1.5 font-mono text-[11px] text-ink-muted">
-                Articles
-              </p>
-
-              {status === "loading" && (
-                <p className="px-2.5 py-3 text-xs text-ink-muted">
-                  글 목록을 불러오는 중입니다...
+            {(status !== "ready" || flatEntries.length > 0) && (
+              <div
+                role="group"
+                aria-labelledby={`${listboxId}-group-articles`}
+                className="mb-2"
+              >
+                <p
+                  id={`${listboxId}-group-articles`}
+                  role="presentation"
+                  className="px-2.5 py-1.5 font-mono text-[11px] text-ink-muted"
+                >
+                  Articles
                 </p>
-              )}
 
-              {status === "error" && (
-                <div className="flex items-center justify-between gap-3 rounded-md border border-danger-border bg-danger-soft px-3 py-2.5 text-xs text-danger">
-                  <span>글 목록을 불러오지 못했습니다.</span>
-                  <button
-                    type="button"
-                    onClick={() => void loadPosts()}
-                    className="inline-flex shrink-0 items-center gap-1 rounded border border-danger-border px-2 py-1 font-medium text-danger transition-colors hover:bg-surface"
-                  >
-                    <RotateCwIcon aria-hidden="true" className="size-3" />
-                    Retry
-                  </button>
-                </div>
-              )}
+                {status === "loading" && (
+                  <p className="px-2.5 py-3 text-xs text-ink-muted">
+                    글 목록을 불러오는 중입니다...
+                  </p>
+                )}
 
-              {status === "ready" && matchedPosts.length === 0 && (
-                <p className="px-2.5 py-2.5 text-xs text-ink-muted">
-                  일치하는 글이 없습니다.
-                </p>
-              )}
+                {status === "error" && (
+                  <div className="flex items-center justify-between gap-3 rounded-md border border-danger-border bg-danger-soft px-3 py-2.5 text-xs text-danger">
+                    <span>글 목록을 불러오지 못했습니다.</span>
+                    <button
+                      type="button"
+                      onClick={() => void loadPosts()}
+                      className="inline-flex shrink-0 items-center gap-1 rounded border border-danger-border px-2 py-1 font-medium text-danger transition-colors hover:bg-surface"
+                    >
+                      <RotateCwIcon aria-hidden="true" className="size-3" />
+                      Retry
+                    </button>
+                  </div>
+                )}
 
-              {status === "ready" && matchedPosts.length > 0 && (
-                <ul className="space-y-0.5">
-                  {matchedPosts.map((post) => {
-                    const key = `post:${post.id}`;
-                    const idx = entryIndexByKey.get(key) ?? -1;
-                    const active = key === activeKey;
-                    return (
-                      <li key={key}>
-                        <button
-                          ref={(el) => {
-                            if (el) itemRefs.current.set(key, el);
-                            else itemRefs.current.delete(key);
-                          }}
-                          type="button"
-                          role="option"
-                          aria-selected={active}
-                          onMouseEnter={() => {
-                            if (idx >= 0) setActiveIndex(idx);
-                          }}
-                          onClick={() => flatEntries[idx]?.onSelect()}
-                          className={cn(
-                            "flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left transition-colors",
-                            active
-                              ? "bg-accent-soft text-ink-primary"
-                              : "text-ink-body hover:bg-surface-hover",
-                          )}
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate text-[13.5px] font-medium text-ink-primary">
-                              {post.title}
-                            </p>
-                            {post.description && (
-                              <p className="truncate text-xs text-ink-muted">
-                                {post.description}
-                              </p>
+                {status === "ready" &&
+                  matchedPosts.length === 0 &&
+                  flatEntries.length > 0 && (
+                    <p className="px-2.5 py-2.5 text-xs text-ink-muted">
+                      일치하는 글이 없습니다.
+                    </p>
+                  )}
+
+                {status === "ready" && matchedPosts.length > 0 && (
+                  <ul role="presentation" className="space-y-0.5">
+                    {matchedPosts.map((post) => {
+                      const key = `post:${post.id}`;
+                      const idx = entryIndexByKey.get(key) ?? -1;
+                      const active = key === activeKey;
+                      return (
+                        <li key={key} role="presentation">
+                          <button
+                            id={optionId(key)}
+                            ref={(el) => {
+                              if (el) itemRefs.current.set(key, el);
+                              else itemRefs.current.delete(key);
+                            }}
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            onMouseEnter={() => {
+                              if (idx >= 0) setActiveIndex(idx);
+                            }}
+                            onClick={() => runEntry(flatEntries[idx])}
+                            className={cn(
+                              "flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left transition-colors",
+                              active
+                                ? "bg-accent-soft text-ink-primary"
+                                : "text-ink-body hover:bg-surface-hover",
                             )}
-                          </div>
-                          <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums text-ink-muted">
-                            {post.category && (
-                              <span className="hidden rounded border border-border bg-sunken px-1.5 py-0.5 text-[10.5px] text-ink-body sm:inline">
-                                {post.category}
+                          >
+                            <span className="block min-w-0">
+                              <span className="block truncate text-[13.5px] font-medium text-ink-primary">
+                                {post.title}
                               </span>
-                            )}
-                            <span>{formatMonth(post.date)}</span>
-                          </div>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
+                              {post.description && (
+                                <span className="block truncate text-xs text-ink-muted">
+                                  {post.description}
+                                </span>
+                              )}
+                            </span>
+                            <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums text-ink-muted">
+                              {post.category && (
+                                <span className="hidden rounded border border-border bg-sunken px-1.5 py-0.5 text-[10.5px] text-ink-body sm:inline">
+                                  {post.category}
+                                </span>
+                              )}
+                              <span>{formatMonth(post.date)}</span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
 
             {/* On this page group */}
             {matchedHeadings.length > 0 && (
-              <div className="mb-2 border-t border-border pt-2">
-                <p className="px-2.5 py-1.5 font-mono text-[11px] text-ink-muted">
+              <div
+                role="group"
+                aria-labelledby={`${listboxId}-group-headings`}
+                className="mb-2 border-t border-border pt-2"
+              >
+                <p
+                  id={`${listboxId}-group-headings`}
+                  role="presentation"
+                  className="px-2.5 py-1.5 font-mono text-[11px] text-ink-muted"
+                >
                   On this page
                 </p>
-                <ul className="space-y-0.5">
+                <ul role="presentation" className="space-y-0.5">
                   {matchedHeadings.map((heading) => {
                     const key = `heading:${heading.id}`;
                     const idx = entryIndexByKey.get(key) ?? -1;
                     const active = key === activeKey;
                     return (
-                      <li key={key}>
+                      <li key={key} role="presentation">
                         <button
+                          id={optionId(key)}
                           ref={(el) => {
                             if (el) itemRefs.current.set(key, el);
                             else itemRefs.current.delete(key);
@@ -466,7 +529,7 @@ export function CommandSearch() {
                           onMouseEnter={() => {
                             if (idx >= 0) setActiveIndex(idx);
                           }}
-                          onClick={() => flatEntries[idx]?.onSelect()}
+                          onClick={() => runEntry(flatEntries[idx])}
                           className={cn(
                             "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors",
                             heading.depth === 3 && "pl-5",
@@ -490,19 +553,28 @@ export function CommandSearch() {
 
             {/* Actions group */}
             {matchedActions.length > 0 && (
-              <div className="border-t border-border pt-2">
-                <p className="px-2.5 py-1.5 font-mono text-[11px] text-ink-muted">
+              <div
+                role="group"
+                aria-labelledby={`${listboxId}-group-actions`}
+                className="border-t border-border pt-2"
+              >
+                <p
+                  id={`${listboxId}-group-actions`}
+                  role="presentation"
+                  className="px-2.5 py-1.5 font-mono text-[11px] text-ink-muted"
+                >
                   Actions
                 </p>
-                <ul className="space-y-0.5">
+                <ul role="presentation" className="space-y-0.5">
                   {matchedActions.map((action) => {
                     const key = `action:${action.id}`;
                     const idx = entryIndexByKey.get(key) ?? -1;
                     const active = key === activeKey;
                     const Icon = action.icon;
                     return (
-                      <li key={key}>
+                      <li key={key} role="presentation">
                         <button
+                          id={optionId(key)}
                           ref={(el) => {
                             if (el) itemRefs.current.set(key, el);
                             else itemRefs.current.delete(key);
@@ -513,7 +585,7 @@ export function CommandSearch() {
                           onMouseEnter={() => {
                             if (idx >= 0) setActiveIndex(idx);
                           }}
-                          onClick={() => flatEntries[idx]?.onSelect()}
+                          onClick={() => runEntry(flatEntries[idx])}
                           className={cn(
                             "flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left text-[13px] transition-colors",
                             active
@@ -539,7 +611,7 @@ export function CommandSearch() {
               </div>
             )}
 
-            {flatEntries.length === 0 && status !== "loading" && (
+            {status === "ready" && flatEntries.length === 0 && (
               <p className="px-2.5 py-6 text-center text-xs text-ink-muted">
                 검색 결과가 없습니다.
               </p>

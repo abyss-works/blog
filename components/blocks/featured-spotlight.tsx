@@ -48,7 +48,7 @@ export function FeaturedSpotlight({ post, headings }: FeaturedSpotlightProps) {
                   </Link>
                 </>
               )}
-              {post.readingMinutes && (
+              {post.readingMinutes != null && post.readingMinutes > 0 && (
                 <>
                   <span aria-hidden="true">·</span>
                   <span className="font-mono tabular-nums">
@@ -128,7 +128,9 @@ export function FeaturedSpotlight({ post, headings }: FeaturedSpotlightProps) {
               <dl className="space-y-2.5 font-mono text-[12px]">
                 <div className="flex items-baseline justify-between gap-4 border-b border-code-border pb-2">
                   <dt className="text-code-muted">date</dt>
-                  <dd className="tabular-nums text-code-ink">{post.date}</dd>
+                  <dd className="tabular-nums text-code-ink">
+                    <time dateTime={post.date}>{formatMonth(post.date)}</time>
+                  </dd>
                 </div>
                 {post.category && (
                   <div className="flex items-baseline justify-between gap-4 border-b border-code-border pb-2">
@@ -136,7 +138,7 @@ export function FeaturedSpotlight({ post, headings }: FeaturedSpotlightProps) {
                     <dd className="truncate text-code-ink">{post.category}</dd>
                   </div>
                 )}
-                {post.readingMinutes && (
+                {post.readingMinutes != null && post.readingMinutes > 0 && (
                   <div className="flex items-baseline justify-between gap-4 border-b border-code-border pb-2">
                     <dt className="text-code-muted">reading</dt>
                     <dd className="tabular-nums text-code-ink">

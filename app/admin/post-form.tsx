@@ -4,26 +4,13 @@ import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { estimateReadingMinutes } from "@/lib/markdown";
+import { toKebab } from "@/lib/slug";
 import { postHref } from "@/lib/utils";
 import { PostContent } from "@/components/blocks/post-content";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-
-function toKebab(title: string): string {
-  const ascii = title.replace(/[^\x00-\x7F]/g, "");
-  if (ascii.trim()) {
-    return ascii
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-+|-+$/g, "");
-  }
-  return "";
-}
 
 const SNIPPETS: Record<string, string> = {
   H2: "\n## Section title\n\n",
@@ -230,7 +217,7 @@ export function PostForm() {
                     setSlugEdited(true);
                     setManualSlug(e.target.value);
                   }}
-                  placeholder="auto-generated-from-title"
+                  placeholder="제목에서 자동 생성됩니다"
                   className="font-mono text-xs"
                 />
               </div>

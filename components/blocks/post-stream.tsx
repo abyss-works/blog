@@ -16,40 +16,43 @@ export function PostStream({ posts, emptyText }: PostStreamProps) {
 
   return (
     <ul className="border-t border-border pb-16">
-      {posts.map((post) => (
-        <li
-          key={post.id}
-          className="border-b border-border transition-colors hover:bg-surface"
-        >
-          <article className="group relative grid grid-cols-1 gap-2 py-5 sm:grid-cols-[184px_minmax(0,1fr)] sm:gap-8 sm:px-3 sm:py-6">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5 sm:flex-col sm:flex-nowrap sm:items-start sm:gap-1.5">
-              <time
-                dateTime={post.date}
-                className="shrink-0 font-mono text-[12.5px] tabular-nums text-ink-muted transition-colors group-hover:text-ink-body"
-              >
-                {formatMonth(post.date)}
-              </time>
-              {(post.category || post.readingMinutes) && (
-                <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-ink-muted">
-                  {post.category && (
-                    <Link
-                      href={categoryHref(post.category)}
-                      className="relative z-10 max-w-full truncate font-medium text-accent-soft-ink transition-colors hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
-                    >
-                      {post.category}
-                    </Link>
-                  )}
-                  {post.category && post.readingMinutes && (
-                    <span aria-hidden="true">·</span>
-                  )}
-                  {post.readingMinutes && (
-                    <span className="shrink-0 whitespace-nowrap font-mono text-[12px] tabular-nums">
-                      {post.readingMinutes} min
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
+      {posts.map((post) => {
+        const hasReadingMinutes =
+          post.readingMinutes != null && post.readingMinutes > 0;
+        return (
+          <li
+            key={post.id}
+            className="border-b border-border transition-colors hover:bg-surface"
+          >
+            <article className="group relative grid grid-cols-1 gap-2 py-5 sm:grid-cols-[184px_minmax(0,1fr)] sm:gap-8 sm:px-3 sm:py-6">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5 sm:flex-col sm:flex-nowrap sm:items-start sm:gap-1.5">
+                <time
+                  dateTime={post.date}
+                  className="shrink-0 font-mono text-[12.5px] tabular-nums text-ink-muted transition-colors group-hover:text-ink-body"
+                >
+                  {formatMonth(post.date)}
+                </time>
+                {(post.category || hasReadingMinutes) && (
+                  <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-ink-muted">
+                    {post.category && (
+                      <Link
+                        href={categoryHref(post.category)}
+                        className="relative z-10 max-w-full truncate font-medium text-accent-soft-ink transition-colors hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
+                      >
+                        {post.category}
+                      </Link>
+                    )}
+                    {post.category && hasReadingMinutes && (
+                      <span aria-hidden="true">·</span>
+                    )}
+                    {hasReadingMinutes && (
+                      <span className="shrink-0 whitespace-nowrap font-mono text-[12px] tabular-nums">
+                        {post.readingMinutes} min
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
 
             <div className="min-w-0">
               <div className="mb-1.5 flex items-start justify-between gap-3">
@@ -94,7 +97,8 @@ export function PostStream({ posts, emptyText }: PostStreamProps) {
             </div>
           </article>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }
