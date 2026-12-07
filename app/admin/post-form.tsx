@@ -315,7 +315,11 @@ export function PostForm() {
 
           <div className="flex-1 overflow-y-auto p-6">
             <div className="mb-6 border-b border-border pb-5">
-              <div className="mb-2.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] tabular-nums text-ink-muted">
+              <p className="text-[1.5rem] leading-[1.28] font-semibold tracking-[-0.03em] break-words text-ink-primary">
+                {title.trim() || "제목이 여기에 표시됩니다"}
+              </p>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[11.5px] tabular-nums text-ink-muted">
                 {category.trim() && (
                   <span className="rounded border border-accent-border bg-accent-soft px-2 py-0.5 font-sans font-medium text-accent-soft-ink">
                     {category.trim()}
@@ -323,10 +327,6 @@ export function PostForm() {
                 )}
                 <span>{readingMins} min</span>
               </div>
-
-              <p className="text-[1.5rem] leading-[1.28] font-semibold tracking-[-0.03em] break-words text-ink-primary">
-                {title.trim() || "제목이 여기에 표시됩니다"}
-              </p>
 
               {description.trim() && (
                 <p className="mt-2.5 text-[15px] leading-relaxed text-ink-body">

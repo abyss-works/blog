@@ -154,7 +154,7 @@ function buildComponents(): Components {
     },
     table({ children }) {
       return (
-        <div className="my-7 overflow-x-auto rounded-[10px] border border-border bg-surface">
+        <div className="table-wrap my-7 overflow-x-auto rounded-[10px] border border-border bg-surface">
           <table className="w-full border-collapse text-[14px] leading-[1.58] tabular-nums">
             {children}
           </table>

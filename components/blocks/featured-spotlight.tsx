@@ -127,27 +127,27 @@ export function FeaturedSpotlight({ post, headings }: FeaturedSpotlightProps) {
             ) : (
               <dl className="space-y-2.5 font-mono text-[12px]">
                 <div className="flex items-baseline justify-between gap-4 border-b border-code-border pb-2">
-                  <dt className="text-code-muted">date</dt>
+                  <dt className="text-code-muted">Date</dt>
                   <dd className="tabular-nums text-code-ink">
                     <time dateTime={post.date}>{formatMonth(post.date)}</time>
                   </dd>
                 </div>
                 {post.category && (
                   <div className="flex items-baseline justify-between gap-4 border-b border-code-border pb-2">
-                    <dt className="text-code-muted">category</dt>
+                    <dt className="text-code-muted">Category</dt>
                     <dd className="truncate text-code-ink">{post.category}</dd>
                   </div>
                 )}
                 {post.readingMinutes != null && post.readingMinutes > 0 && (
                   <div className="flex items-baseline justify-between gap-4 border-b border-code-border pb-2">
-                    <dt className="text-code-muted">reading</dt>
+                    <dt className="text-code-muted">Reading</dt>
                     <dd className="tabular-nums text-code-ink">
                       {post.readingMinutes} min
                     </dd>
                   </div>
                 )}
                 <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-code-muted">id</dt>
+                  <dt className="text-code-muted">Id</dt>
                   <dd className="truncate text-code-ink">{post.id}</dd>
                 </div>
               </dl>
