@@ -35,6 +35,7 @@ jobs:
       - name: Update image tag
         run: |
           sed -i "s|newTag:.*|newTag: ${TAG}|" k8s/prod/kustomization.yaml
+          grep -qE "^[[:space:]]+newTag: ${TAG}$" k8s/prod/kustomization.yaml
           sed -i "/^image:/,/^[^ ]/ s/^  tag:.*/  tag: ${TAG}/" k8s/values-preview.yaml
           grep -q "^  tag: ${TAG}$" k8s/values-preview.yaml
           git config user.name "github-actions"

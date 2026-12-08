@@ -7,6 +7,9 @@ image:
   tag: git-f14cb5a
   pullPolicy: IfNotPresent
 
+annotations:
+  secrets.infisical.com/auto-reload: "true"
+
 command:
   - /bin/sh
   - -ec
@@ -17,7 +20,7 @@ envFrom:
   - configMapRef:
       name: blog
   - secretRef:
-      name: better-auth
+      name: blog
 
 resources:
   requests:
@@ -59,3 +62,50 @@ database:
       enabled: false
     backup:
       enabled: false
+
+extraObjects:
+  - apiVersion: secrets.infisical.com/v1beta1
+    kind: InfisicalConnection
+    metadata:
+      name: infisical-connection
+    spec:
+      address: https://infisical.abyssworks.dev/api
+  - apiVersion: secrets.infisical.com/v1beta1
+    kind: InfisicalAuth
+    metadata:
+      name: infisical-auth
+    spec:
+      infisicalConnectionRef:
+        name: infisical-connection
+        namespace: blog-preview
+      method: universal
+      universal:
+        clientIdRef:
+          name: universal-auth-credentials
+          namespace: blog-preview
+          key: clientId
+        clientSecretRef:
+          name: universal-auth-credentials
+          namespace: blog-preview
+          key: clientSecret
+  - apiVersion: secrets.infisical.com/v1beta1
+    kind: InfisicalStaticSecret
+    metadata:
+      name: blog-runtime-secrets
+    spec:
+      infisicalAuthRef:
+        name: infisical-auth
+        namespace: blog-preview
+      sources:
+        - projectSlug: blog
+          environmentSlug: preview
+          secretPath: /runtime
+          tagSlugs:
+            - runtime
+      syncOptions:
+        refreshInterval: 60s
+      targets:
+        - kind: Secret
+          name: blog
+          namespace: blog-preview
+          creationPolicy: Owner

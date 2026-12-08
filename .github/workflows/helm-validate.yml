@@ -1,0 +1,49 @@
+name: Helm Validate
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - "k8s/values-*.yaml"
+      - ".github/workflows/helm-validate.yml"
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - "k8s/values-*.yaml"
+      - ".github/workflows/helm-validate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+
+      - name: Install kubeconform
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/bin"
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz \
+            | tar -xz -C "${RUNNER_TEMP}/bin" kubeconform
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+          "${RUNNER_TEMP}/bin/kubeconform" -v
+
+      - name: Clone abyss-app chart
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch abyss-app-v0.2.0 https://github.com/abyss-works/charts.git "${RUNNER_TEMP}/abyss-charts"
+
+      - name: Render and validate Helm manifests
+        run: |
+          set -euo pipefail
+          for env_name in preview prod; do
+            echo "=== Validating ${env_name} ==="
+            helm template "blog-${env_name}" "${RUNNER_TEMP}/abyss-charts/charts/abyss-app" -f "k8s/values-${env_name}.yaml" \
+              | kubeconform -strict -ignore-missing-schemas -summary
+          done
