@@ -1,0 +1,61 @@
+app: blog
+environment: preview
+replicas: 1
+
+image:
+  repository: ghcr.io/abyss-works/blog
+  tag: git-3cb131a
+  pullPolicy: IfNotPresent
+
+command:
+  - /bin/sh
+  - -ec
+args:
+  - prisma migrate deploy && exec node server.js
+
+envFrom:
+  - configMapRef:
+      name: blog
+  - secretRef:
+      name: better-auth
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+startupProbe:
+  httpGet:
+    path: /api/health
+    port: 3000
+  periodSeconds: 5
+  timeoutSeconds: 5
+  failureThreshold: 24
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 1001
+  seccompProfile:
+    type: RuntimeDefault
+
+configMaps:
+  blog:
+    data:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      BETTER_AUTH_URL: https://blog-preview.abyssworks.dev
+      DEPLOY_ENV: preview
+
+database:
+  cnpg:
+    enabled: true
+    size: 2Gi
+    barman:
+      enabled: false
+    backup:
+      enabled: false
