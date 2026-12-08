@@ -12,6 +12,9 @@ selectorLabels:
   project: blog
   environment: prod
 
+annotations:
+  secrets.infisical.com/auto-reload: "true"
+
 command:
   - /bin/sh
   - -ec
@@ -22,7 +25,7 @@ envFrom:
   - configMapRef:
       name: blog
   - secretRef:
-      name: better-auth
+      name: blog
 
 resources:
   requests:
@@ -64,3 +67,40 @@ database:
       enabled: true
     backup:
       enabled: true
+
+extraObjects:
+  - apiVersion: secrets.infisical.com/v1beta1
+    kind: InfisicalConnection
+    metadata:
+      name: infisical-connection
+    spec:
+      hostAPI: https://infisical.abyssworks.dev/api
+  - apiVersion: secrets.infisical.com/v1beta1
+    kind: InfisicalAuth
+    metadata:
+      name: infisical-auth
+    spec:
+      connectionRef:
+        name: infisical-connection
+      method: universal
+      universalAuth:
+        credentialsRef:
+          secretName: universal-auth-credentials
+          secretNamespace: blog-prod
+  - apiVersion: secrets.infisical.com/v1beta1
+    kind: InfisicalStaticSecret
+    metadata:
+      name: blog-runtime-secrets
+    spec:
+      authRef:
+        name: infisical-auth
+      projectSlug: blog
+      envSlug: prod
+      secretPath: /runtime
+      tagSlugs:
+        - runtime
+      refreshInterval: 60s
+      managedSecretReference:
+        secretName: blog
+        secretNamespace: blog-prod
+        creationPolicy: Owner
