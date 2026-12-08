@@ -28,19 +28,22 @@ jobs:
       - name: Install kubeconform
         run: |
           set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/bin"
           curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz \
-            | tar -xz -C /usr/local/bin kubeconform
-          kubeconform -v
+            | tar -xz -C "${RUNNER_TEMP}/bin" kubeconform
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+          "${RUNNER_TEMP}/bin/kubeconform" -v
 
       - name: Clone abyss-app chart
         run: |
-          git clone --depth 1 --branch abyss-app-v0.2.0 https://github.com/abyss-works/charts.git /tmp/abyss-charts
+          set -euo pipefail
+          git clone --depth 1 --branch abyss-app-v0.2.0 https://github.com/abyss-works/charts.git "${RUNNER_TEMP}/abyss-charts"
 
       - name: Render and validate Helm manifests
         run: |
           set -euo pipefail
           for env_name in preview prod; do
             echo "=== Validating ${env_name} ==="
-            helm template "blog-${env_name}" /tmp/abyss-charts/charts/abyss-app -f "k8s/values-${env_name}.yaml" \
+            helm template "blog-${env_name}" "${RUNNER_TEMP}/abyss-charts/charts/abyss-app" -f "k8s/values-${env_name}.yaml" \
               | kubeconform -strict -ignore-missing-schemas -summary
           done

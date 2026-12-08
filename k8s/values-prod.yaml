@@ -74,33 +74,43 @@ extraObjects:
     metadata:
       name: infisical-connection
     spec:
-      hostAPI: https://infisical.abyssworks.dev/api
+      address: https://infisical.abyssworks.dev/api
   - apiVersion: secrets.infisical.com/v1beta1
     kind: InfisicalAuth
     metadata:
       name: infisical-auth
     spec:
-      connectionRef:
+      infisicalConnectionRef:
         name: infisical-connection
+        namespace: blog-prod
       method: universal
-      universalAuth:
-        credentialsRef:
-          secretName: universal-auth-credentials
-          secretNamespace: blog-prod
+      universal:
+        clientIdRef:
+          name: universal-auth-credentials
+          namespace: blog-prod
+          key: clientId
+        clientSecretRef:
+          name: universal-auth-credentials
+          namespace: blog-prod
+          key: clientSecret
   - apiVersion: secrets.infisical.com/v1beta1
     kind: InfisicalStaticSecret
     metadata:
       name: blog-runtime-secrets
     spec:
-      authRef:
+      infisicalAuthRef:
         name: infisical-auth
-      projectSlug: blog
-      envSlug: prod
-      secretPath: /runtime
-      tagSlugs:
-        - runtime
-      refreshInterval: 60s
-      managedSecretReference:
-        secretName: blog
-        secretNamespace: blog-prod
-        creationPolicy: Owner
+        namespace: blog-prod
+      sources:
+        - projectSlug: blog
+          environmentSlug: prod
+          secretPath: /runtime
+          tagSlugs:
+            - runtime
+      syncOptions:
+        refreshInterval: 60s
+      targets:
+        - kind: Secret
+          name: blog
+          namespace: blog-prod
+          creationPolicy: Owner
