@@ -19,4 +19,4 @@ resources:
   - traefik-secret-reader.yaml
 images:
   - name: ghcr.io/abyss-works/blog
-    newTag: git-f14cb5a
+    newTag: git-cc46151
