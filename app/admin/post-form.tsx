@@ -144,6 +144,23 @@ function removeStoredDraft(key: string): void {
   }
 }
 
+function mapAdminError(status: number, fallback: string): string {
+  switch (status) {
+    case 400:
+      return "입력 형식을 다시 확인해 주세요.";
+    case 401:
+      return "로그인이 만료되었습니다. 다시 로그인해 주세요.";
+    case 403:
+      return "이 글에 대한 권한이 없습니다.";
+    case 404:
+      return "대상 글을 찾을 수 없습니다.";
+    case 415:
+      return "요청 형식이 올바르지 않습니다.";
+    default:
+      return fallback;
+  }
+}
+
 export function PostForm({
   mode = "create",
   initialPost,
@@ -317,8 +334,7 @@ export function PostForm({
           });
 
           if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
-            setError(data.error ?? "저장에 실패했습니다.");
+            setError(mapAdminError(res.status, "저장에 실패했습니다."));
             return;
           }
 
@@ -359,8 +375,7 @@ export function PostForm({
         });
 
         if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          setError(data.error ?? "저장에 실패했습니다.");
+          setError(mapAdminError(res.status, "저장에 실패했습니다."));
           return;
         }
 
@@ -422,8 +437,7 @@ export function PostForm({
         method: "DELETE",
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error ?? "글을 삭제하지 못했습니다.");
+        setError(mapAdminError(res.status, "삭제에 실패했습니다."));
         setDeleting(false);
         return;
       }
@@ -438,9 +452,7 @@ export function PostForm({
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const targetStatus: PostStatusValue =
-      mode === "edit" && status === "PUBLISHED" ? "PUBLISHED" : "PUBLISHED";
-    void savePost(targetStatus, "publish");
+    void savePost("PUBLISHED", "publish");
   }
 
   const badge = STATUS_BADGE[status];
@@ -448,7 +460,7 @@ export function PostForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* Local draft restore banner */}
-      {pendingDraft && (
+      {pendingDraft && !isDirty && (
         <div
           role="status"
           className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-accent-border bg-accent-soft px-4 py-3 text-xs text-ink-primary"
@@ -836,7 +848,10 @@ export function PostForm({
       {mode === "edit" && initialPost && (
         <Dialog.Root
           open={deleteDialogOpen}
-          onOpenChange={setDeleteDialogOpen}
+          onOpenChange={(next) => {
+            if (!next && deleting) return;
+            setDeleteDialogOpen(next);
+          }}
         >
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--modal-backdrop)] backdrop-blur-[4px]" />

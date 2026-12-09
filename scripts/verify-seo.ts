@@ -79,6 +79,13 @@ check(() => {
   );
   assert.equal(
     isIndexableSite({
+      SITE_URL: "https://blog.abyssworks.dev",
+      DEPLOY_ENV: "staging",
+    }),
+    false,
+  );
+  assert.equal(
+    isIndexableSite({
       SITE_URL: "https://blog-stage.abyssworks.dev",
     }),
     false,

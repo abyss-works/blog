@@ -4,7 +4,7 @@ import { withAuth } from "@/lib/with-auth";
 import { getAdminPosts } from "@/services/post";
 import type { PostStatusValue } from "@/types/blog";
 
-export const GET = withAuth(async (request) => {
+export const GET = withAuth(async (request, _context, session) => {
   const rawStatus = request.nextUrl.searchParams.get("status");
   let status: PostStatusValue | undefined;
 
@@ -20,7 +20,7 @@ export const GET = withAuth(async (request) => {
   }
 
   try {
-    const posts = await getAdminPosts(status);
+    const posts = await getAdminPosts(session.user.id, status);
     return NextResponse.json(
       { posts },
       { headers: { "Cache-Control": "no-store" } },

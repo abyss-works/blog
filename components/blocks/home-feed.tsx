@@ -39,10 +39,27 @@ export function HomeFeed({
     categories.some((cat) => cat.name === initialCategory)
       ? initialCategory
       : null;
+  const normalizedInitialPage = Math.max(1, initialPage);
 
   // null은 전체(All) 선택을 뜻하며 소문자 "all" 카테고리와의 충돌을 막는다.
   const [selected, setSelected] = useState<string | null>(validInitialCategory);
-  const [page, setPage] = useState<number>(Math.max(1, initialPage));
+  const [page, setPage] = useState<number>(normalizedInitialPage);
+  const [prevProps, setPrevProps] = useState({
+    category: validInitialCategory,
+    page: normalizedInitialPage,
+  });
+
+  if (
+    prevProps.category !== validInitialCategory ||
+    prevProps.page !== normalizedInitialPage
+  ) {
+    setPrevProps({
+      category: validInitialCategory,
+      page: normalizedInitialPage,
+    });
+    setSelected(validInitialCategory);
+    setPage(normalizedInitialPage);
+  }
   const baseId = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 

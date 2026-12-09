@@ -19,7 +19,23 @@ import { Input } from "@/components/ui/input";
 
 interface PostManagerProps {
   initialPosts: AdminPostMeta[];
-  email: string;
+}
+
+function mapAdminError(status: number, fallback: string): string {
+  switch (status) {
+    case 400:
+      return "입력 형식을 다시 확인해 주세요.";
+    case 401:
+      return "로그인이 만료되었습니다. 다시 로그인해 주세요.";
+    case 403:
+      return "이 글에 대한 권한이 없습니다.";
+    case 404:
+      return "대상 글을 찾을 수 없습니다.";
+    case 415:
+      return "요청 형식이 올바르지 않습니다.";
+    default:
+      return fallback;
+  }
 }
 
 type FilterKey = "ALL" | PostStatusValue;
@@ -94,8 +110,7 @@ export function PostManager({ initialPosts }: PostManagerProps) {
         body: JSON.stringify({ status: nextStatus }),
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error ?? "글 상태를 변경하지 못했습니다.");
+        setError(mapAdminError(res.status, "상태를 변경하지 못했습니다."));
         return;
       }
       const today = new Date().toISOString().split("T")[0];
@@ -132,8 +147,7 @@ export function PostManager({ initialPosts }: PostManagerProps) {
         method: "DELETE",
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error ?? "글을 삭제하지 못했습니다.");
+        setError(mapAdminError(res.status, "삭제에 실패했습니다."));
         return;
       }
       setPosts((prev) => prev.filter((item) => item.id !== target.id));
@@ -331,7 +345,7 @@ export function PostManager({ initialPosts }: PostManagerProps) {
       <Dialog.Root
         open={deleteTarget !== null}
         onOpenChange={(next) => {
-          if (!next) setDeleteTarget(null);
+          if (!next && busyId === null) setDeleteTarget(null);
         }}
       >
         <Dialog.Portal>

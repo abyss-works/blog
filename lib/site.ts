@@ -26,7 +26,7 @@ export function isIndexableSite(env: SiteEnv = process.env): boolean {
   }
 
   const deployEnv = env.DEPLOY_ENV?.trim().toLowerCase();
-  if (deployEnv === "preview" || deployEnv === "stage") {
+  if (deployEnv && deployEnv !== "production") {
     return false;
   }
   if (deployEnv === "production") {

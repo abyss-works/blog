@@ -6,6 +6,8 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { getSiteUrl, isIndexableSite } from "@/lib/site";
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 const geist = Geist({
   variable: "--font-geist",
   subsets: ["latin"],

@@ -224,10 +224,14 @@ export const getPostByUrlId = cache(
 );
 
 export async function getAdminPosts(
+  authorId: string,
   status?: PostStatusValue,
 ): Promise<AdminPostMeta[]> {
   const posts: PostModel[] = await prisma.post.findMany({
-    where: status !== undefined ? { status } : undefined,
+    where: {
+      ...(status !== undefined ? { status } : {}),
+      OR: [{ authorId: null }, { authorId }],
+    },
     orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
   });
 
@@ -236,9 +240,13 @@ export async function getAdminPosts(
 
 export async function getAdminPostByUrlId(
   urlId: string,
+  authorId: string,
 ): Promise<AdminPostDetail | null> {
-  const post: PostModel | null = await prisma.post.findUnique({
-    where: { urlId },
+  const post: PostModel | null = await prisma.post.findFirst({
+    where: {
+      urlId,
+      OR: [{ authorId: null }, { authorId }],
+    },
   });
 
   if (!post) return null;

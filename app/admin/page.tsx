@@ -14,12 +14,12 @@ export const metadata: Metadata = {
 
 export default async function AdminPage() {
   const session = await verifySession();
-  const posts = await getAdminPosts();
+  const posts = await getAdminPosts(session.user.id);
 
   return (
     <Container size="wide" className="py-8">
       <PageHeader title="Posts" description={session.user.email} />
-      <PostManager initialPosts={posts} email={session.user.email} />
+      <PostManager initialPosts={posts} />
     </Container>
   );
 }
