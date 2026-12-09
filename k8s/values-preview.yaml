@@ -4,7 +4,7 @@ replicas: 1
 
 image:
   repository: ghcr.io/abyss-works/blog
-  tag: git-cc46151
+  tag: git-4d089f8
   pullPolicy: IfNotPresent
 
 annotations:
