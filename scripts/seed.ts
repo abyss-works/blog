@@ -29,7 +29,7 @@ async function main() {
 
     const uuid = crypto.randomUUID();
     const urlId = uuid.substring(0, 8);
-    const slug = `${parsed.slug}-${urlId}`;
+    const slug = parsed.slug;
     const postData = {
       title: parsed.title,
       description: parsed.description,
