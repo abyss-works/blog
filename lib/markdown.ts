@@ -165,3 +165,76 @@ export function isSafeImageSrc(src: string | undefined): src is string {
   if (trimmed.startsWith("./") || trimmed.startsWith("../")) return true;
   return /^https?:\/\//i.test(trimmed);
 }
+
+export type CalloutKind = "note" | "tip" | "important" | "warning" | "caution";
+
+const CALLOUT_LABELS: Record<CalloutKind, string> = {
+  note: "Note",
+  tip: "Tip",
+  important: "Important",
+  warning: "Warning",
+  caution: "Caution",
+};
+
+const CALLOUT_PATTERN = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i;
+
+/** GFM 알림 마커(`[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)]`)를 파싱한다. */
+export function parseCalloutMarker(
+  text: string,
+): { kind: CalloutKind; label: string } | null {
+  const match = CALLOUT_PATTERN.exec(text.trim());
+  if (!match) return null;
+  const kind = match[1].toLowerCase() as CalloutKind;
+  return { kind, label: CALLOUT_LABELS[kind] };
+}
+
+const CODE_META_TITLE_PATTERN =
+  /(?:^|\s)title=(?:"([^"]+)"|'([^']+)'|([^\s]+))/;
+const MAX_CODE_TITLE_LENGTH = 120;
+
+/** 펜스 코드 블록 meta 문자열에서 `title=...` 값을 추출한다. */
+export function extractCodeMetaTitle(
+  meta: string | null | undefined,
+): string | null {
+  if (!meta) return null;
+  const match = CODE_META_TITLE_PATTERN.exec(meta);
+  if (!match) return null;
+  const raw = (match[1] ?? match[2] ?? match[3] ?? "").trim();
+  if (!raw) return null;
+  return raw.slice(0, MAX_CODE_TITLE_LENGTH);
+}
+
+interface MdastNode {
+  type?: string;
+  meta?: string | null;
+  data?: {
+    hProperties?: Record<string, unknown>;
+    [key: string]: unknown;
+  };
+  children?: MdastNode[];
+}
+
+function visitCodeMetaTitle(node: MdastNode): void {
+  if (node.type === "code" && typeof node.meta === "string") {
+    const title = extractCodeMetaTitle(node.meta);
+    if (title) {
+      node.data = node.data ?? {};
+      node.data.hProperties = {
+        ...(node.data.hProperties ?? {}),
+        "data-title": title,
+      };
+    }
+  }
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      visitCodeMetaTitle(child);
+    }
+  }
+}
+
+/** 코드 펜스의 `title="..."` 메타 속성을 `code` 요소의 `data-title`로 전달하는 remark 플러그인. */
+export function remarkCodeMetaTitle() {
+  return (tree: MdastNode) => {
+    visitCodeMetaTitle(tree);
+  };
+}

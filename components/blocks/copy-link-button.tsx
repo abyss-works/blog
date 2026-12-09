@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { CheckIcon, Link2Icon } from "lucide-react";
+import { useCopyFeedback } from "@/hooks/use-copy-feedback";
 import { cn } from "@/lib/utils";
 
 interface CopyLinkButtonProps {
@@ -10,31 +10,11 @@ interface CopyLinkButtonProps {
 }
 
 export function CopyLinkButton({ compact = false, className }: CopyLinkButtonProps) {
-  const [copied, setCopied] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const mountedRef = useRef(true);
+  const { copied, copy } = useCopyFeedback();
 
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  async function handleCopy() {
+  function handleCopy() {
     const url = window.location.href.split("#")[0];
-    try {
-      await navigator.clipboard.writeText(url);
-      if (!mountedRef.current) return;
-      setCopied(true);
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
-        if (mountedRef.current) setCopied(false);
-      }, 1800);
-    } catch {
-      // 클립보드 권한이 거부된 환경에서는 상태를 바꾸지 않는다.
-    }
+    void copy(url);
   }
 
   return (

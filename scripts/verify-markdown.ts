@@ -2,8 +2,11 @@
 import assert from "node:assert/strict";
 import {
   estimateReadingMinutes,
+  extractCodeMetaTitle,
   extractHeadings,
   isSafeImageSrc,
+  parseCalloutMarker,
+  remarkCodeMetaTitle,
   slugify,
 } from "../lib/markdown";
 
@@ -68,4 +71,53 @@ assert.equal(isSafeImageSrc("data:image/svg+xml;base64,abc"), false);
 assert.equal(isSafeImageSrc(""), false);
 assert.equal(isSafeImageSrc(undefined), false);
 
-console.log("verify-markdown: PASS 25");
+// GFM 알림 마커 파싱 검증 (5종 + 대소문자 무시 + 일반 텍스트 거부)
+assert.deepEqual(parseCalloutMarker("[!NOTE]"), { kind: "note", label: "Note" });
+assert.deepEqual(parseCalloutMarker("[!tip]"), { kind: "tip", label: "Tip" });
+assert.deepEqual(parseCalloutMarker("  [!Important]  "), {
+  kind: "important",
+  label: "Important",
+});
+assert.deepEqual(parseCalloutMarker("[!WARNING]"), {
+  kind: "warning",
+  label: "Warning",
+});
+assert.deepEqual(parseCalloutMarker("[!caution]"), {
+  kind: "caution",
+  label: "Caution",
+});
+assert.equal(parseCalloutMarker("[!UNKNOWN]"), null);
+assert.equal(parseCalloutMarker("[!NOTE] extra text"), null);
+assert.equal(parseCalloutMarker("일반 인용문"), null);
+
+// 코드 블록 meta title 추출 및 remark 플러그인 검증
+assert.equal(extractCodeMetaTitle('title="lib/csrf.ts"'), "lib/csrf.ts");
+assert.equal(extractCodeMetaTitle("title='app/layout.tsx'"), "app/layout.tsx");
+assert.equal(extractCodeMetaTitle("title=next.config.ts"), "next.config.ts");
+assert.equal(
+  extractCodeMetaTitle('showLineNumbers title="components/code-block.tsx"'),
+  "components/code-block.tsx",
+);
+assert.equal(extractCodeMetaTitle(""), null);
+assert.equal(extractCodeMetaTitle(null), null);
+assert.equal(extractCodeMetaTitle("no-title-here"), null);
+
+const tree: {
+  type: string;
+  children: Array<{
+    type: string;
+    meta?: string | null;
+    data?: { hProperties?: Record<string, unknown> };
+  }>;
+} = {
+  type: "root",
+  children: [
+    { type: "code", meta: 'title="lib/csrf.ts"' },
+    { type: "code", meta: null },
+  ],
+};
+remarkCodeMetaTitle()(tree);
+assert.equal(tree.children[0].data?.hProperties?.["data-title"], "lib/csrf.ts");
+assert.equal(tree.children[1].data, undefined);
+
+console.log("verify-markdown: PASS 42");

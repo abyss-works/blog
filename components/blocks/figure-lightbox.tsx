@@ -69,7 +69,15 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
     return alt ? <span className="text-sm text-ink-muted">{alt}</span> : null;
   }
 
-  const caption = (title || alt || "").trim();
+  const explicitCaption = title?.trim() || "";
+  const lightboxLabel = explicitCaption || alt?.trim() || "Image";
+  const isLightOnly = src.endsWith("#gh-light-mode-only");
+  const isDarkOnly = src.endsWith("#gh-dark-mode-only");
+  const themeVisibilityClass = isLightOnly
+    ? "dark:hidden"
+    : isDarkOnly
+      ? "hidden dark:block"
+      : undefined;
 
   function handleOpenChange(next: boolean) {
     setScale(1);
@@ -78,12 +86,16 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
   }
 
   return (
-    <figure className="my-7">
+    <figure className={cn("my-7", themeVisibilityClass)}>
       <Dialog.Root open={open} onOpenChange={handleOpenChange}>
         <Dialog.Trigger asChild>
           <button
             type="button"
-            aria-label={caption ? `${caption} 확대 보기` : "이미지 확대 보기"}
+            aria-label={
+              lightboxLabel !== "Image"
+                ? `${lightboxLabel} 확대 보기`
+                : "이미지 확대 보기"
+            }
             className="dot-mat group relative block w-full cursor-zoom-in overflow-hidden rounded-[12px] border border-border p-4 text-left transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- 마크다운 외부·가변 크기 이미지 */}
@@ -107,7 +119,7 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
           <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--lightbox-backdrop)] backdrop-blur-md" />
           <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[92vh] w-[min(94vw,1140px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-[var(--code-btn-border)] bg-[var(--lightbox-stage)] text-[var(--code-btn-ink-hover)] shadow-[var(--modal-shadow)] focus:outline-none">
             <Dialog.Title className="sr-only">
-              {caption || "이미지 확대 보기"}
+              {lightboxLabel}
             </Dialog.Title>
             <Dialog.Description className="sr-only">
               확대된 이미지를 확인합니다. 플러스, 마이너스, 0 키로 배율을 조절하고 Esc 키로 닫을 수 있습니다.
@@ -115,7 +127,7 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
 
             <div className="flex items-center justify-between gap-3 border-b border-[var(--code-btn-border)] bg-[var(--code-header)] px-4 py-2.5">
               <span className="truncate font-mono text-xs text-[var(--code-btn-ink)]">
-                {caption || "Image"}
+                {lightboxLabel}
               </span>
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
@@ -187,18 +199,18 @@ export function FigureLightbox({ src, alt, title }: FigureLightboxProps) {
               />
             </div>
 
-            {caption && (
+            {explicitCaption && (
               <p className="border-t border-[var(--code-btn-border)] bg-[var(--code-header)] px-4 py-2.5 text-center text-[13px] leading-relaxed text-[var(--code-btn-ink)]">
-                {caption}
+                {explicitCaption}
               </p>
             )}
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
 
-      {caption && (
+      {explicitCaption && (
         <figcaption className="mt-2.5 text-[13.5px] leading-[1.62] text-ink-muted">
-          {caption}
+          {explicitCaption}
         </figcaption>
       )}
     </figure>

@@ -1,6 +1,6 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
-import { getAdjacentPosts, getPostByUrlId } from "@/services/post";
+import { getPostByUrlId, getPostNavigationAndRelated } from "@/services/post";
 import { buildArticleJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { extractHeadings } from "@/lib/markdown";
 import { getSiteUrl } from "@/lib/site";
@@ -9,8 +9,11 @@ import { postHref } from "@/lib/utils";
 import { ArticleHeader } from "@/components/blocks/article-header";
 import { ArticleMetaRail } from "@/components/blocks/article-meta-rail";
 import { ArticleNav } from "@/components/blocks/article-nav";
+import { BackToTop } from "@/components/blocks/back-to-top";
+import { MobileToc } from "@/components/blocks/mobile-toc";
 import { PostContent } from "@/components/blocks/post-content";
 import { ReadingProgress } from "@/components/blocks/reading-progress";
+import { RelatedPosts } from "@/components/blocks/related-posts";
 import { Toc } from "@/components/blocks/toc";
 
 export const dynamic = "force-dynamic";
@@ -66,7 +69,7 @@ export default async function PostPage({ params }: PageProps) {
     permanentRedirect(postHref(post));
   }
 
-  const { prev, next } = await getAdjacentPosts(urlId);
+  const { prev, next, related } = await getPostNavigationAndRelated(urlId, post);
   const headings = extractHeadings(post.content ?? "");
   const jsonLd = serializeJsonLd(buildArticleJsonLd(getSiteUrl(), post));
 
@@ -88,9 +91,11 @@ export default async function PostPage({ params }: PageProps) {
 
           <div className="mx-auto w-full max-w-[680px] min-w-0">
             <ArticleHeader post={post} />
+            {headings.length >= 2 && <MobileToc headings={headings} />}
             <article id="article-content">
               <PostContent content={post.content ?? ""} />
             </article>
+            <RelatedPosts posts={related} />
             <ArticleNav prev={prev} next={next} />
           </div>
 
@@ -103,6 +108,7 @@ export default async function PostPage({ params }: PageProps) {
           </aside>
         </div>
       </div>
+      <BackToTop />
     </>
   );
 }

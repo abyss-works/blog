@@ -1,39 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { CheckIcon } from "lucide-react";
+import { useCopyFeedback } from "@/hooks/use-copy-feedback";
 
 interface HeadingAnchorProps {
   id: string;
 }
 
 export function HeadingAnchor({ id }: HeadingAnchorProps) {
-  const [copied, setCopied] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const mountedRef = useRef(true);
+  const { copied, copy } = useCopyFeedback();
 
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  async function handleCopy() {
+  function handleCopy() {
     const url = `${window.location.origin}${window.location.pathname}#${id}`;
     window.history.replaceState(null, "", `#${id}`);
-    try {
-      await navigator.clipboard.writeText(url);
-      if (!mountedRef.current) return;
-      setCopied(true);
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
-        if (mountedRef.current) setCopied(false);
-      }, 1800);
-    } catch {
-      // 클립보드 권한이 거부된 환경에서는 주소 해시만 갱신한다.
-    }
+    void copy(url);
   }
 
   return (
