@@ -1,7 +1,11 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getAdjacentPosts, getPostByUrlId } from "@/services/post";
+import { buildArticleJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { extractHeadings } from "@/lib/markdown";
+import { getSiteUrl } from "@/lib/site";
+import { canonicalPostSegment, extractUrlId } from "@/lib/slug";
+import { postHref } from "@/lib/utils";
 import { ArticleHeader } from "@/components/blocks/article-header";
 import { ArticleMetaRail } from "@/components/blocks/article-meta-rail";
 import { ArticleNav } from "@/components/blocks/article-nav";
@@ -15,26 +19,63 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-// URL 형식: /posts/{slug}-{urlId} 또는 /posts/{urlId}. 마지막 8자가 urlId다.
-function urlIdOf(slug: string) {
-  return slug.length >= 8 ? slug.slice(-8) : slug;
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const post = await getPostByUrlId(urlIdOf((await params).slug));
-  return post ? { title: post.title, description: post.description } : {};
+  const post = await getPostByUrlId(extractUrlId((await params).slug));
+  if (!post) return {};
+
+  const canonical = postHref(post);
+  return {
+    title: post.title,
+    description: post.description,
+    alternates: {
+      canonical,
+    },
+    openGraph: {
+      type: "article",
+      title: post.title,
+      description: post.description,
+      url: canonical,
+      publishedTime: post.date,
+      modifiedTime: post.updatedAt ?? post.date,
+      section: post.category,
+      tags: post.tags,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.description,
+    },
+  };
 }
 
 export default async function PostPage({ params }: PageProps) {
-  const urlId = urlIdOf((await params).slug);
+  const rawSlug = (await params).slug;
+  const urlId = extractUrlId(rawSlug);
   const post = await getPostByUrlId(urlId);
   if (!post) notFound();
 
+  if (safeDecode(rawSlug) !== canonicalPostSegment(post)) {
+    permanentRedirect(postHref(post));
+  }
+
   const { prev, next } = await getAdjacentPosts(urlId);
   const headings = extractHeadings(post.content ?? "");
+  const jsonLd = serializeJsonLd(buildArticleJsonLd(getSiteUrl(), post));
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
+      />
       <ReadingProgress variant="bar" />
       <div className="mx-auto max-w-[1120px] px-4 pt-10 pb-28 sm:px-6">
         <div className="grid grid-cols-1 items-start justify-center gap-8 min-[960px]:grid-cols-[minmax(0,680px)_200px] min-[1160px]:grid-cols-[160px_minmax(0,680px)_210px] min-[1160px]:justify-between">
