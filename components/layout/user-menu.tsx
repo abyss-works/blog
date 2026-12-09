@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PenLineIcon, UserIcon } from "lucide-react";
+import { FileTextIcon, PenLineIcon, UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/components/blocks/sign-out-button";
 
@@ -78,6 +78,14 @@ export function UserMenu({ email }: UserMenuProps) {
         </p>
         <Link
           href="/admin"
+          onClick={() => setOpenedAt(null)}
+          className={itemClass}
+        >
+          <FileTextIcon aria-hidden="true" className="size-3.5" />
+          Posts
+        </Link>
+        <Link
+          href="/admin/new"
           onClick={() => setOpenedAt(null)}
           className={itemClass}
         >

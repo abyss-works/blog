@@ -3,7 +3,10 @@ import { Geist, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { getSiteUrl, isIndexableSite } from "@/lib/site";
 import "./globals.css";
+
+export const dynamic = "force-dynamic";
 
 const geist = Geist({
   variable: "--font-geist",
@@ -17,13 +20,40 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "Abyssworks Studio",
-    template: "%s · Abyssworks Studio",
-  },
-  description: "Solutions against the Deep",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = getSiteUrl();
+  const indexable = isIndexableSite();
+
+  return {
+    metadataBase: siteUrl,
+    title: {
+      default: "Abyssworks Studio",
+      template: "%s · Abyssworks Studio",
+    },
+    description: "Solutions against the Deep",
+    openGraph: {
+      type: "website",
+      siteName: "Abyssworks Studio",
+      locale: "ko_KR",
+      title: "Abyssworks Studio",
+      description: "Solutions against the Deep",
+    },
+    twitter: {
+      card: "summary_large_image",
+    },
+    alternates: {
+      types: {
+        "application/rss+xml": "/rss.xml",
+      },
+    },
+    ...(!indexable && {
+      robots: {
+        index: false,
+        follow: false,
+      },
+    }),
+  };
+}
 
 export default function RootLayout({
   children,

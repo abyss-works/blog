@@ -1,25 +1,65 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { BlogPost, Count } from "@/types/blog";
 import type { Heading } from "@/lib/markdown";
 import { FeaturedSpotlight } from "@/components/blocks/featured-spotlight";
 import { PostStream } from "@/components/blocks/post-stream";
 import { cn } from "@/lib/utils";
 
+const PAGE_SIZE = 12;
+
 interface HomeFeedProps {
   posts: BlogPost[];
   categories: Count[];
   featuredHeadings: Heading[];
+  initialCategory?: string | null;
+  initialPage?: number;
+}
+
+function buildFeedUrl(category: string | null, page: number): string {
+  const params = new URLSearchParams();
+  if (category !== null) params.set("category", category);
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query ? `/?${query}` : "/";
 }
 
 export function HomeFeed({
   posts,
   categories,
   featuredHeadings,
+  initialCategory = null,
+  initialPage = 1,
 }: HomeFeedProps) {
+  const router = useRouter();
+  const validInitialCategory =
+    initialCategory !== null &&
+    categories.some((cat) => cat.name === initialCategory)
+      ? initialCategory
+      : null;
+  const normalizedInitialPage = Math.max(1, initialPage);
+
   // null은 전체(All) 선택을 뜻하며 소문자 "all" 카테고리와의 충돌을 막는다.
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(validInitialCategory);
+  const [page, setPage] = useState<number>(normalizedInitialPage);
+  const [prevProps, setPrevProps] = useState({
+    category: validInitialCategory,
+    page: normalizedInitialPage,
+  });
+
+  if (
+    prevProps.category !== validInitialCategory ||
+    prevProps.page !== normalizedInitialPage
+  ) {
+    setPrevProps({
+      category: validInitialCategory,
+      page: normalizedInitialPage,
+    });
+    setSelected(validInitialCategory);
+    setPage(normalizedInitialPage);
+  }
   const baseId = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -39,10 +79,27 @@ export function HomeFeed({
   const panelId = `${baseId}-panel`;
   const activeTabId = `${baseId}-tab-${activeIndex}`;
 
-  const visiblePosts =
+  const filteredPosts =
     selected === null
       ? posts
       : posts.filter((post) => post.category === selected);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPosts.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const startIdx = (currentPage - 1) * PAGE_SIZE;
+  const visiblePosts = filteredPosts.slice(startIdx, startIdx + PAGE_SIZE);
+
+  function selectCategory(nextCategory: string | null) {
+    setSelected(nextCategory);
+    setPage(1);
+    router.replace(buildFeedUrl(nextCategory, 1), { scroll: false });
+  }
+
+  function goToPage(nextPage: number) {
+    const clamped = Math.max(1, Math.min(totalPages, nextPage));
+    setPage(clamped);
+    router.replace(buildFeedUrl(selected, clamped), { scroll: false });
+  }
 
   function handleKeyDown(e: React.KeyboardEvent, idx: number) {
     let next = -1;
@@ -53,7 +110,7 @@ export function HomeFeed({
     if (next === -1) return;
 
     e.preventDefault();
-    setSelected(tabs[next].key);
+    selectCategory(tabs[next].key);
     tabRefs.current[next]?.focus();
   }
 
@@ -95,7 +152,7 @@ export function HomeFeed({
                   aria-selected={active}
                   aria-controls={panelId}
                   tabIndex={active ? 0 : -1}
-                  onClick={() => setSelected(tab.key)}
+                  onClick={() => selectCategory(tab.key)}
                   onKeyDown={(e) => handleKeyDown(e, activeIndex)}
                   className={cn(
                     "inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-[13px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -129,6 +186,33 @@ export function HomeFeed({
             }
           />
         </div>
+
+        {filteredPosts.length > PAGE_SIZE && (
+          <nav
+            aria-label="페이지 이동"
+            className="mt-8 flex items-center justify-between border-t border-border pt-5"
+          >
+            <button
+              type="button"
+              onClick={() => goToPage(currentPage - 1)}
+              disabled={currentPage <= 1}
+              className="inline-flex h-8 items-center rounded-md border border-border bg-surface px-3 text-[13px] text-ink-primary transition-colors hover:border-border-strong hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Previous
+            </button>
+            <span className="font-mono text-xs tabular-nums text-ink-muted">
+              Page {currentPage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => goToPage(currentPage + 1)}
+              disabled={currentPage >= totalPages}
+              className="inline-flex h-8 items-center rounded-md border border-border bg-surface px-3 text-[13px] text-ink-primary transition-colors hover:border-border-strong hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Next
+            </button>
+          </nav>
+        )}
       </section>
     </>
   );

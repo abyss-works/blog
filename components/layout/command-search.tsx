@@ -46,7 +46,9 @@ function readArticleHeadings(): SearchHeadingItem[] {
   const items: SearchHeadingItem[] = [];
   for (const el of nodes) {
     const id = el.id.trim();
-    const raw = (el.textContent ?? "").replace(/#\s*$/, "").trim();
+    const clone = el.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll(".sr-only").forEach((hidden) => hidden.remove());
+    const raw = (clone.textContent ?? "").replace(/#\s*$/, "").trim();
     if (!id || !raw) continue;
     items.push({
       id,

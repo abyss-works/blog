@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
-import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { PostStatus } from "@/lib/generated/prisma/enums";
-import { toKebab } from "@/lib/slug";
+import {
+  createPostSchema,
+  normalizeSlugInput,
+  normalizeTags,
+  parsePostDate,
+} from "@/lib/post-validation";
 import { withAuth } from "@/lib/with-auth";
 import { getPosts } from "@/services/post";
 
@@ -22,15 +26,6 @@ export async function GET() {
     );
   }
 }
-
-const createPostSchema = z.object({
-  title: z.string().trim().min(1),
-  description: z.string().trim().optional(),
-  content: z.string().min(1),
-  slug: z.string().trim().optional(),
-  tags: z.array(z.string().trim().min(1)).default([]),
-  category: z.string().trim().max(50).optional(),
-});
 
 export const POST = withAuth(async (request, _context, session) => {
   let body: unknown;
@@ -55,7 +50,24 @@ export const POST = withAuth(async (request, _context, session) => {
     slug: clientSlug,
     tags,
     category,
+    status: requestedStatus,
+    date: rawDate,
   } = parsed.data;
+
+  let parsedDate: Date | null = null;
+  if (rawDate !== undefined && rawDate !== "") {
+    parsedDate = parsePostDate(rawDate);
+    if (!parsedDate) {
+      return NextResponse.json(
+        { error: "Invalid date format (expected YYYY-MM-DD)" },
+        { status: 400 },
+      );
+    }
+  }
+
+  const status = requestedStatus ?? PostStatus.PUBLISHED;
+  const resolvedDate =
+    parsedDate ?? (status === PostStatus.PUBLISHED ? new Date() : null);
 
   try {
     const uuid = crypto.randomUUID();
@@ -64,18 +76,24 @@ export const POST = withAuth(async (request, _context, session) => {
       data: {
         id: uuid,
         urlId: uuid.substring(0, 8),
-        slug: clientSlug || toKebab(title) || null,
+        slug: normalizeSlugInput(clientSlug, title),
         title,
         description: description ?? "",
         content,
-        tags,
+        tags: normalizeTags(tags),
         category: category || null,
-        status: PostStatus.PUBLISHED,
+        status,
+        date: resolvedDate,
         authorId: session.user.id,
       },
     });
 
-    return NextResponse.json({ ok: true, id: post.urlId, slug: post.slug });
+    return NextResponse.json({
+      ok: true,
+      id: post.urlId,
+      slug: post.slug,
+      status: post.status,
+    });
   } catch (e) {
     console.error("failed to create post", e);
     return NextResponse.json(

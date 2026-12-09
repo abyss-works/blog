@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Rss } from "lucide-react";
 import { Container } from "@/components/layout/container";
 
 const linkClass =
@@ -24,6 +25,15 @@ export function SiteFooter() {
               <Link href="/about" className={linkClass}>
                 About
               </Link>
+            </li>
+            <li>
+              <a
+                href="/rss.xml"
+                aria-label="RSS"
+                className={linkClass}
+              >
+                <Rss aria-hidden="true" className="size-[15px]" />
+              </a>
             </li>
             <li>
               <a

@@ -1,43 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { CheckIcon, CopyIcon, TerminalIcon } from "lucide-react";
+import { useCopyFeedback } from "@/hooks/use-copy-feedback";
 import { cn } from "@/lib/utils";
 
 interface CodeBlockProps {
   language?: string;
+  title?: string;
   children: React.ReactNode;
 }
 
-export function CodeBlock({ language, children }: CodeBlockProps) {
-  const [copied, setCopied] = useState(false);
+export function CodeBlock({ language, title, children }: CodeBlockProps) {
+  const { copied, copy } = useCopyFeedback();
   const preRef = useRef<HTMLPreElement>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const mountedRef = useRef(true);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  async function handleCopy() {
+  function handleCopy() {
     const text = preRef.current?.textContent ?? "";
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      if (!mountedRef.current) return;
-      setCopied(true);
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
-        if (mountedRef.current) setCopied(false);
-      }, 1800);
-    } catch {
-      // 클립보드 권한이 거부된 환경에서는 상태를 바꾸지 않는다.
-    }
+    void copy(text);
   }
+
+  const headerLabel = title || language || "code";
 
   return (
     <div className="my-6 overflow-hidden rounded-[10px] border border-[var(--code-border)] bg-[var(--code-bg)] text-[var(--code-ink)]">
@@ -48,12 +31,12 @@ export function CodeBlock({ language, children }: CodeBlockProps) {
             className="h-3.5 w-3.5 shrink-0 text-[var(--code-muted)]"
           />
           <span className="truncate font-mono text-[12px] text-[var(--code-tab)]">
-            {language || "code"}
+            {headerLabel}
           </span>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          {language && (
+          {title && language && (
             <span className="hidden rounded border border-[var(--code-btn-border)] bg-[var(--code-btn-bg)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--code-muted)] sm:inline">
               {language}
             </span>

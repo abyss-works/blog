@@ -1,9 +1,24 @@
-import { isValidElement } from "react";
+import { Children, cloneElement, isValidElement } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 import type { Components } from "react-markdown";
-import { isSafeImageSrc, slugify, uniqueIds } from "@/lib/markdown";
+import {
+  AlertCircleIcon,
+  AlertTriangleIcon,
+  InfoIcon,
+  LightbulbIcon,
+  OctagonAlertIcon,
+} from "lucide-react";
+import {
+  isSafeImageSrc,
+  parseCalloutMarker,
+  remarkCodeMetaTitle,
+  slugify,
+  uniqueIds,
+  type CalloutKind,
+} from "@/lib/markdown";
+import { cn } from "@/lib/utils";
 import { CodeBlock } from "@/components/blocks/code-block";
 import { FigureLightbox } from "@/components/blocks/figure-lightbox";
 import { HeadingAnchor } from "@/components/blocks/heading-anchor";
@@ -25,13 +40,114 @@ function languageOf(node: React.ReactNode): string | undefined {
   return match?.[1];
 }
 
+function titleOf(node: React.ReactNode): string | undefined {
+  if (!isValidElement<{ "data-title"?: unknown }>(node)) return undefined;
+  const title = node.props["data-title"];
+  return typeof title === "string" && title.trim() ? title.trim() : undefined;
+}
+
+const CALLOUT_STYLES: Record<
+  CalloutKind,
+  {
+    container: string;
+    header: string;
+    Icon: typeof InfoIcon;
+  }
+> = {
+  note: {
+    container: "border-accent-border bg-accent-soft",
+    header: "text-accent-soft-ink",
+    Icon: InfoIcon,
+  },
+  tip: {
+    container: "border-ok-border bg-ok-soft",
+    header: "text-ok",
+    Icon: LightbulbIcon,
+  },
+  important: {
+    container: "border-border-strong bg-surface",
+    header: "text-ink-primary",
+    Icon: AlertCircleIcon,
+  },
+  warning: {
+    container: "border-warn-border bg-warn-soft",
+    header: "text-warn",
+    Icon: AlertTriangleIcon,
+  },
+  caution: {
+    container: "border-danger-border bg-danger-soft",
+    header: "text-danger",
+    Icon: OctagonAlertIcon,
+  },
+};
+
+function extractCallout(children: React.ReactNode): {
+  callout: { kind: CalloutKind; label: string };
+  body: React.ReactNode[];
+} | null {
+  const nodes = Children.toArray(children);
+  const firstIdx = nodes.findIndex(
+    (n) => !(typeof n === "string" && n.trim() === ""),
+  );
+  if (firstIdx < 0) return null;
+
+  const firstNode = nodes[firstIdx];
+  if (!isValidElement<{ children?: React.ReactNode }>(firstNode)) return null;
+
+  const pChildren = Children.toArray(firstNode.props.children);
+  if (pChildren.length === 0 || typeof pChildren[0] !== "string") return null;
+
+  const firstText = pChildren[0];
+  const newlineIdx = firstText.indexOf("\n");
+  const firstLine =
+    newlineIdx >= 0 ? firstText.slice(0, newlineIdx) : firstText;
+  const restOfFirstText =
+    newlineIdx >= 0 ? firstText.slice(newlineIdx + 1) : "";
+
+  const callout = parseCalloutMarker(firstLine);
+  if (!callout) return null;
+
+  const nextPChildren: React.ReactNode[] = [];
+  if (restOfFirstText) {
+    nextPChildren.push(restOfFirstText);
+  }
+  for (let i = 1; i < pChildren.length; i++) {
+    const item = pChildren[i];
+    // 마커 바로 뒤의 단독 <br /> 는 제거한다.
+    if (
+      nextPChildren.length === 0 &&
+      isValidElement(item) &&
+      item.type === "br"
+    ) {
+      continue;
+    }
+    nextPChildren.push(item);
+  }
+
+  const remaining = nodes.slice(firstIdx + 1);
+  const hasParagraphBody = nextPChildren.some(
+    (c) => !(typeof c === "string" && c.trim() === ""),
+  );
+
+  const body = hasParagraphBody
+    ? [cloneElement(firstNode, undefined, ...nextPChildren), ...remaining]
+    : remaining;
+
+  return { callout, body };
+}
+
 function buildComponents(): Components {
   // 목차(extractHeadings)와 같은 순서·규칙으로 id를 매긴다.
   const nextId = uniqueIds();
   return {
     pre({ children }) {
       const lang = languageOf(children);
-      return <CodeBlock language={lang}>{children}</CodeBlock>;
+      const title = titleOf(children);
+      return (
+        <CodeBlock language={lang} title={title}>
+          {children}
+        </CodeBlock>
+      );
     },
     code({ node: _node, className, children, ...props }) {
       void _node;
@@ -113,6 +229,32 @@ function buildComponents(): Components {
       );
     },
     blockquote({ children }) {
+      const extracted = extractCallout(children);
+      if (extracted) {
+        const style = CALLOUT_STYLES[extracted.callout.kind];
+        const Icon = style.Icon;
+        return (
+          <aside
+            aria-label={extracted.callout.label}
+            className={cn(
+              "my-6 rounded-[10px] border px-[18px] py-4 text-[15px] leading-[1.74] text-ink-primary [&>p:last-child]:mb-0",
+              style.container,
+            )}
+          >
+            <div
+              className={cn(
+                "mb-1.5 flex items-center gap-2 text-[13px] font-semibold",
+                style.header,
+              )}
+            >
+              <Icon aria-hidden="true" className="size-4 shrink-0" />
+              <span>{extracted.callout.label}</span>
+            </div>
+            <div className="[&>p:last-child]:mb-0">{extracted.body}</div>
+          </aside>
+        );
+      }
+
       return (
         <blockquote className="my-6 rounded-[10px] border border-border-strong bg-surface px-[18px] py-4 text-[15px] leading-[1.74] text-ink-primary [&>p:last-child]:mb-0">
           {children}
@@ -202,7 +344,7 @@ export function PostContent({ content }: PostContentProps) {
       <ReactMarkdown
         components={buildComponents()}
         rehypePlugins={[rehypeHighlight]}
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkCodeMetaTitle]}
       >
         {content}
       </ReactMarkdown>
